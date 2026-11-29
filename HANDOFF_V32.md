@@ -53,3 +53,14 @@ Dipindah: `HANDOFF_V31.md` → `docs/history/`.
 ## v32.2 — Semua switch jadi satu komponen
 - Masih ada 3 switch buatan sendiri dengan pola lama (`ewallet/parts.jsx` → "Sembunyikan saldo" & "Atur tampilan beranda", `DriveBackup.jsx` → cadangan otomatis) yang tampil sebagai lingkaran di HP. Kini semuanya memakai `Switch` dari `features/ui.jsx` (`parts.jsx` me-re-export). `t_v32b` menjaga agar tidak ada `role="switch"` buatan sendiri.
 - Input form HPP: diuji di Chromium headless (emulasi HP, ketuk + ketik) pada `BizHpp` terpisah → semua kolom bisa diketik. Keluhan "tidak bisa diketik" di aplikasi nyata BELUM direproduksi; butuh detail dari pemilik.
+
+## v32.3 — Hapus kembali setelah refresh = "Gagal menyimpan" (kuota penyimpanan penuh)
+- Gejala dari pemilik (akun Google): data yang dihapus muncul lagi setelah refresh, header menampilkan "Gagal menyimpan".
+- Penyebab: tiap perubahan menulis DUA salinan penuh ke `localStorage` (`lifeos:workspace:v1` + `lifeos:ws:<kunci>`), plus salinan pengaman `prerestore`/`predrive`. Saat kuota penuh, `setItem` melempar galat dan tidak ada yang tersimpan → refresh memuat salinan lama. Ukuran data pemilik sebenarnya BELUM terukur; toast baru menampilkan 3 kunci terbesar.
+- Perbaikan (`src/features/persist.js`, dipakai `App.jsx`): satu salinan penuh per akun (kunci utama kini hanya penunjuk pengguna); saat kuota penuh → kecilkan salinan lama lalu buang `prerestore`/`predrive` lalu coba lagi; bila tetap gagal, toast menjelaskan penyebab + pemakaian. Format lama tetap dibaca (`pickInitialData`).
+- Tes: `tests/t_persist.mjs` (14 pemeriksaan, kuota palsu). Belum diverifikasi di perangkat nyata.
+
+## v32.4 — Refresh melempar balik dari Pribadi ke Bisnis
+- Penyebab: akun aktif disimpan di `lifeos:workspace:v1` (`user.workspaceKey`) yang sebelumnya baru ditulis SETELAH data berhasil tersimpan. Saat simpan gagal (kuota penuh), penunjuk tidak diperbarui → refresh kembali ke akun lama (Bisnis).
+- Perbaikan (`persist.js`): penunjuk akun aktif kini SELALU ditulis (kecil), walau data gagal; bila salinan akun belum ada, data ikut disimpan di kunci utama sebagai cadangan. Tes: `t_persist.mjs` kasus 9 (17 pemeriksaan).
+- Belum diverifikasi di perangkat. Bila "Gagal menyimpan" masih muncul, itu akar masalahnya (lihat v32.3).

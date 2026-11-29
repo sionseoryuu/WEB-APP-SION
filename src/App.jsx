@@ -105,6 +105,7 @@ import { effectiveBudgets, createInitialState, createEmptyState, createWorkspace
 import { buildFinanceDerived } from './features/finance/index.js';
 import { loadSavedWorkspace, acctStoreKey, wsStoreKey, readStoredJson, deriveWorkspaceKey, hashPasswordClient, verifyPasswordClient } from './features/storage.js';
 import { readWorkspaceScoped, writeWorkspaceScoped, clearWorkspaceScoped } from './features/workspaceIsolation.js';
+import { persistState, pickInitialData } from './features/persist.js';
 const RecurringView = lazy(() => import('./features/RecurringView.jsx'));
 const FinanceOverview = lazy(() => import('./features/FinanceOverview.jsx'));
 const TemplatesView = lazy(() => import('./features/TemplatesView.jsx'));
@@ -7773,25 +7774,32 @@ function LifeOsWorkspace() {
   const [wsSheetOpen, setWsSheetOpen] = useState(false);
   const [wsBusy, setWsBusy] = useState(false);
   const [wsDeleteId, setWsDeleteId] = useState(null); // id akun yang langsung masuk mode hapus
-  const [data, setData] = useState(() =>
-    savedRef.current && savedRef.current.data ? savedRef.current.data : createInitialState()
-  );
+  const [data, setData] = useState(() => pickInitialData(savedRef.current, readWorkspaceScoped, createInitialState));
 
-  // Simpan otomatis ke perangkat setiap ada perubahan
+  // Simpan otomatis ke perangkat setiap ada perubahan (lihat features/persist.js)
+  const saveErrShownRef = useRef(false);
   useEffect(() => {
     setSaveState('saving');
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ user: currentUser, data }));
-      if (currentUser?.workspaceKey) {
-        writeWorkspaceScoped(currentUser.workspaceKey, data);
-      }
-      // Let the UI paint the saving state before switching to the stable saved state.
-      const id = window.setTimeout(() => setSaveState('saved'), 120);
-      return () => window.clearTimeout(id);
-    } catch (err) {
-      console.error('Local save failed:', err);
+    const res = persistState({ user: currentUser, data });
+    if (!res.ok) {
+      console.error('Local save failed:', res.error, res.usage);
       setSaveState('error');
+      if (!saveErrShownRef.current) {
+        saveErrShownRef.current = true;
+        const kb = Math.round((res.usage?.total || 0) / 1024);
+        const top = (res.usage?.top || []).map((x) => `${x.key.replace('lifeos:', '')} ${Math.round(x.size / 1024)}KB`).join(', ');
+        notify(
+          lang === 'id'
+            ? `Gagal menyimpan${res.quota ? ': penyimpanan browser penuh' : ` (${res.error?.name || 'galat'})`}. Terpakai ${kb} KB (${top}). Perubahan BELUM tersimpan — ekspor cadangan lalu kosongkan data situs.`
+            : `Save failed${res.quota ? ': browser storage is full' : ` (${res.error?.name || 'error'})`}. Using ${kb} KB (${top}). Changes are NOT saved — export a backup, then clear site data.`
+        );
+      }
+      return undefined;
     }
+    saveErrShownRef.current = false;
+    // Let the UI paint the saving state before switching to the stable saved state.
+    const id = window.setTimeout(() => setSaveState('saved'), 120);
+    return () => window.clearTimeout(id);
   }, [data, currentUser]);
 
   // Pastikan ruang kerja aktif tercatat di daftar (nama/tipe ikut berubah bila diedit)
