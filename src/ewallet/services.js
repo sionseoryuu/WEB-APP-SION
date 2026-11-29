@@ -66,7 +66,7 @@ export const BIZ_GROUP = {
     { id: 'dashboard', icon: Store, label: { id: 'Ringkasan', en: 'Overview' } },
     { id: 'biz_pos', icon: ShoppingCart, label: { id: 'Kasir', en: 'POS' } },
     { id: 'biz_stock', icon: Package, label: { id: 'Produk & Stok', en: 'Products' } },
-    { id: 'biz_hpp', icon: Calculator, label: { id: 'HPP (BBB + BTKL + BOP)', en: 'COGM (DM + DL + FOH)' } },
+    { id: 'biz_hpp', icon: Calculator, label: { id: 'HPP', en: 'COGM' } },
     { id: 'biz_payroll', icon: Users, label: { id: 'Gaji', en: 'Payroll' } },
     { id: 'biz_assets', icon: Landmark, label: { id: 'Aset Tetap', en: 'Fixed Assets' } },
     { id: 'biz_reports', icon: BarChart3, label: { id: 'Laba Rugi, Arus Kas & Neraca', en: 'P&L, Cash Flow & Balance' } },

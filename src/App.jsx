@@ -1557,7 +1557,7 @@ const AuthPortalScreen = ({ lang, onToggleLang, t, onAuthenticateSuccess }) => {
             {mode === 'register' && (
               <Input
                 label={t('fullname_label')}
-                placeholder={lang === 'id' ? 'mis. Budi Santoso' : 'e.g. Jane Smith'}
+                placeholder={lang === 'id' ? 'mis. Sion Seoryu' : 'e.g. Jane Smith'}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
@@ -3137,14 +3137,14 @@ const DebtsView = ({
 
           <Input
             label={lang === 'id' ? 'Judul Utang / Piutang' : 'Title'}
-            placeholder={lang === 'id' ? 'mis. Cicilan Laptop / Pinjaman Budi' : 'e.g. Laptop Installment / Loan from Jane'}
+            placeholder={lang === 'id' ? 'mis. Cicilan Laptop / Pinjaman Sion Seoryu' : 'e.g. Laptop Installment / Loan from Jane'}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
           />
           <Input
             label={lang === 'id' ? 'Pihak Terkait (Bank / Nama)' : 'Counterparty'}
-            placeholder={lang === 'id' ? 'mis. BCA PayLater / Budi Santoso' : 'e.g. PayLater / Jane Smith'}
+            placeholder={lang === 'id' ? 'mis. BCA PayLater / Sion Seoryu' : 'e.g. PayLater / Jane Smith'}
             value={counterparty}
             onChange={(e) => setCounterparty(e.target.value)}
           />
@@ -5187,7 +5187,7 @@ const PersonalCrmView = ({ data, t, lang, onAddContact, onLogContactToday, onDel
         <form onSubmit={handleCreate} className="space-y-4">
           <Input
             label={t('contact_name')}
-            placeholder={lang === 'id' ? 'mis. Budi Santoso / Klien PT Maju' : 'e.g. Jane Smith / Client Acme Inc.'}
+            placeholder={lang === 'id' ? 'mis. Sion Seoryu / Klien PT Maju' : 'e.g. Jane Smith / Client Acme Inc.'}
             value={name}
             onChange={(e) => setName(e.target.value)}
             required

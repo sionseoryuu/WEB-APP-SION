@@ -21,9 +21,9 @@ t('tidak ada <button> dengan w-11 h-6 langsung: ' + trackBtn.join(','), trackBtn
 t('parts.jsx Switch = re-export dari ui.jsx', /export \{ Switch \} from '..\/features\/ui.jsx'/.test(fs.readFileSync('src/ewallet/parts.jsx', 'utf8')));
 t('DriveBackup memakai <Switch', fs.readFileSync('src/DriveBackup.jsx', 'utf8').includes('<Switch '));
 const hppUi = fs.readFileSync('src/business/BizHpp.jsx', 'utf8');
-t('HPP: form baru default Markup', /marginMode: 'markup', marginPct: '30'/.test(hppUi));
-t('HPP: dropdown memuat label Markup & Margin yang jelas', hppUi.includes('Markup (% dari HPP)') && hppUi.includes('Margin (% dari harga jual)'));
-t('HPP: tampil laba/unit + markup·margin aktual', hppUi.includes("Laba / unit'") && hppUi.includes('u.markupPct'));
+t('HPP: form baru default margin 30% (tanpa pilihan markup)', /marginPct: '30'/.test(hppUi) && !hppUi.includes('Markup (% dari HPP)'));
+t('HPP: tidak ada label BBB/BTKL/BOP di tampilan', !/BBB|BTKL|BOP/.test(hppUi.replace(/\/\/.*$/gm, '')));
+t('HPP: tampil laba/unit + margin % aktual', hppUi.includes("Laba / unit'") && hppUi.includes('u.marginPct') && !hppUi.includes('u.markupPct'));
 const { suggestPrice, unitProfit } = await import('../src/business/bizLogic.js');
 t('markup 50% dari 3000 = 4500', suggestPrice(3000, 50, 'markup') === 4500);
 t('margin 50% dari 3000 = 6000 (laba 3000 = 50% harga)', suggestPrice(3000, 50, 'margin') === 6000 && Math.abs(unitProfit(6000, 3000).marginPct - 50) < 1e-9);

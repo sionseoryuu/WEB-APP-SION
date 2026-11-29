@@ -20,7 +20,7 @@ const TXT = {
     s2_title_per: 'Nama Profil',
     s2_sub: 'Nama ini tampil di beranda dan laporan Anda.',
     ph_biz: 'mis. Warung Bu Siti',
-    ph_per: 'mis. Budi Santoso',
+    ph_per: 'mis. Sion Seoryu',
     lbl_biz: 'Nama usaha',
     lbl_per: 'Nama profil',
     priv_title: 'Privasi: data di tangan Anda',

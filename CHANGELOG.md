@@ -1,4 +1,10 @@
 
+## v32.1 — HPP disederhanakan & margin dalam persen (29 Nov 2026)
+- Tab HPP: tidak ada lagi istilah BBB/BTKL/BOP. Form berisi satu daftar **Komponen biaya** (nama × jumlah × harga satuan); hasil cukup Total HPP dan HPP per unit.
+- Saran harga jual kini hanya memakai **Margin (%)** dari harga jual: harga = HPP ÷ (1 − margin%). Tampil harga jual, laba/unit, dan margin %. Pilihan Markup dihapus dari tampilan.
+- Data lama tetap aman: baris bahan/upah/overhead digabung jadi satu daftar saat diedit; perhitungan berbasis markup dikonversi ke margin setara. Logika di `domain/hpp.js` tidak berubah.
+- Tes: `t_v32b` diperbarui sesuai tampilan baru.
+
 ## v32 — Fitur HPP Produksi: BBB + BTKL + BOP (29 Nov 2026)
 - Mode Bisnis: tab baru **HPP** (juga di Menu → Bisnis). Hitung Harga Pokok Produksi = Biaya Bahan Baku + Biaya Tenaga Kerja Langsung + Biaya Overhead Pabrik, dibagi jumlah hasil produksi → HPP per unit. Tiap komponen berisi banyak baris (nama × jumlah × harga satuan).
 - Hasil: total per komponen, total HPP, HPP per unit, porsi BBB/BTKL/BOP (bar), saran harga jual (margin dari harga jual atau markup dari HPP) dan laba/unit terhadap harga jual produk tertaut.
