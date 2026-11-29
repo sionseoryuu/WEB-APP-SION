@@ -23,6 +23,14 @@ export const setActiveWs = (id) => {
   activeWs = id || MAIN;
 };
 const TOKEN_KEY = 'lifeos:drive_token';
+// v19: token akses Drive tidak lagi dipersist ke localStorage. Session storage
+// membatasi umur token ke sesi browser/tab dan mengurangi jejak kredensial yang
+// tertinggal di penyimpanan aplikasi permanen. Token tetap memiliki expiry Google.
+const tokenStore = {
+  get(key) { try { return sessionStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { sessionStorage.setItem(key, value); } catch { /* abaikan */ } },
+  remove(key) { try { sessionStorage.removeItem(key); } catch { /* abaikan */ } },
+};
 // Waktu ubah cloud terakhir yang diketahui perangkat ini (dari unggah/unduh APA PUN, termasuk cadangan manual),
 // dipakai untuk mendeteksi bahwa perangkat lain menulis lebih baru.
 const SEEN_PREFIX = 'lifeos:drive_seen:';
@@ -72,7 +80,7 @@ function loadGis() {
 
 function readToken() {
   try {
-    const t = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null');
+    const t = JSON.parse(tokenStore.get(TOKEN_KEY) || 'null');
     return t && t.exp > Date.now() + 30000 ? t.value : null;
   } catch {
     return null;
@@ -96,7 +104,7 @@ export async function getToken(interactive = true) {
       callback: done((res) => {
         if (res.error) return reject(new Error(res.error_description || res.error));
         try {
-          localStorage.setItem(
+          tokenStore.set(
             TOKEN_KEY,
             JSON.stringify({ value: res.access_token, exp: Date.now() + (res.expires_in || 3600) * 1000 })
           );
@@ -142,7 +150,7 @@ async function api(token, url, init = {}) {
     }
     if (res.status === 401) {
       try {
-        localStorage.removeItem(TOKEN_KEY);
+        tokenStore.remove(TOKEN_KEY);
       } catch {
         /* abaikan */
       }
@@ -168,7 +176,7 @@ async function findFile(token, wsId = activeWs) {
 // Token lama (sebelum ada scope profil) tidak cukup untuk membaca profil, jadi masuk selalu meminta token baru.
 export async function signInWithGoogle() {
   try {
-    localStorage.removeItem(TOKEN_KEY);
+    tokenStore.remove(TOKEN_KEY);
   } catch {
     /* abaikan */
   }
@@ -182,7 +190,7 @@ export async function signInWithGoogle() {
 // Keluar: lupakan token di perangkat ini (data di Drive pengguna tidak disentuh)
 export function forgetDriveToken() {
   try {
-    localStorage.removeItem(TOKEN_KEY);
+    tokenStore.remove(TOKEN_KEY);
     localStorage.removeItem(LINKED_KEY);
   } catch {
     /* abaikan */

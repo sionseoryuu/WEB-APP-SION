@@ -25,3 +25,8 @@ Render UI/E2E (registrasi, login, ruang kerja, POS, restore, offline), 2 perangk
 - `npm test`: **11/11 suite lulus**.
 - Tambahan regresi `tests/t_v16.mjs`: 9 pemeriksaan source-level untuk skeleton, save feedback, reduced-motion, target sentuh, dan dashboard mobile.
 - `npm run build`: **belum dapat dijalankan di environment ini** karena instalasi dependency npm tidak selesai sebelum timeout; `node_modules/vite` tidak tersedia. Tidak ada perubahan dependency pada v16.
+
+## v17 — Recovery & Safety Copy UI
+- `npm test`: **12/12 suite lulus**.
+- `tests/t_v17.mjs`: **8/8 pemeriksaan source-level lulus**.
+- Pemeriksaan bundle tidak dapat dijalankan karena `esbuild` tool handoff tidak tersedia di environment ini; tidak ada klaim build runtime.

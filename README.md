@@ -68,3 +68,6 @@ tertunda, versi cloud dipakai; bila ada perubahan tertunda, versi perangkat ini 
 ---
 ## Dokumen
 `HANDOFF.md` (status & langkah berikutnya) · `CHANGELOG.md` · `ROADMAP.md` · `PRIVACY.md` · `AI_SETUP.md` · `docs/` (SECURITY_REPORT, TEST_REPORT, AUDIT_REPORT, arsip HANDOFF).
+
+## v18 — Device Migration
+Recovery kini menyediakan panduan Pindah HP berbasis backup JSON terenkripsi. Salinan `prerestore`/`predrive` tetap bersifat lokal dan tidak digunakan sebagai mekanisme migrasi.

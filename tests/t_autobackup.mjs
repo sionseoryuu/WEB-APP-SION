@@ -11,6 +11,7 @@ fs.writeFileSync(path.join(dir, 'features', 'autoBackup.js'), read('features/aut
 
 const store = { 'lifeos:drive_token': JSON.stringify({ value: 'tok', exp: Date.now() + 3600000 }), 'lifeos:drive_linked': '1' };
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+globalThis.sessionStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 globalThis.window = {};
 
 const { net } = await import(path.join(dir, 'driveSync.js'));

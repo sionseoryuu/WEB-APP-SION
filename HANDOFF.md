@@ -60,3 +60,29 @@ File utama berubah:
 - `docs/AUDIT_REPORT.md`
 - `docs/TEST_REPORT.md`
 - `CHANGELOG.md`
+
+## v17 — Recovery & Safety Copy UI
+Status: siap diuji.
+
+Perubahan utama:
+- `src/features/RecoverySettings.jsx`: layar untuk melihat/memulihkan/menghapus salinan `prerestore` dan `predrive` per workspace.
+- `src/App.jsx`: Security → Pemulihan dan callback restore aman.
+- `src/features/i18n.js`: label/panduan ID+EN.
+- `tests/t_v17.mjs`: regresi source-level.
+
+Validasi: `npm test` = **12/12 suite lulus**. Build browser/Vite belum diverifikasi di environment handoff.
+
+Catatan: fitur yang memang sudah ada di source dan jangan dianggap pekerjaan baru: Goals, Subscriptions, Debts, Investments, Planner/Tasks/Kanban, Calendar, Habits, Notes, Shopping, AI advisor/smart command, QR/barcode scanning, generic POS tax, JSON encrypted export/import, dan pencarian menu. Pekerjaan berikut yang benar-benar tersisa berada pada hardening keamanan, multi-device/browser E2E, alur pindah HP/cloud recovery, serta ekspansi bisnis seperti multi-gudang/PO/printer bila memang dibutuhkan.
+
+
+## v19 Security Hardening
+- Drive OAuth token cache moved to sessionStorage.
+- Added baseline CSP, Referrer-Policy, and Permissions-Policy metadata.
+- Added `SECURITY.md` with deployment caveats.
+- Added `tests/t_v19.mjs`.
+- Important: application data remains in browser storage; this release does not represent full at-rest encryption.
+
+
+## v20 — Deployment Security Hardening
+
+Production header configs added: `public/_headers` for static hosts that support Netlify-style headers and `vercel.json` for Vercel. CSP/COOP intentionally preserve Google Identity Services popup authentication. v20 regression suite: `tests/t_v20.mjs`.

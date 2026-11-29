@@ -1,3 +1,20 @@
+# v20 — Deployment Security Hardening
+
+- Added production security headers for static hosting via `public/_headers`.
+- Added equivalent Vercel response-header configuration via `vercel.json`.
+- Added `X-Content-Type-Options`, `X-Frame-Options`, COOP, restrictive Permissions-Policy, and CSP deployment guidance.
+- Kept Google Identity Services / Drive OAuth popup compatibility in CSP/COOP.
+- Corrected privacy copy so Drive access-token storage matches v19 session-scoped behavior.
+
+## v18 — Device Migration Readiness (29 Nov 2026)
+- Menambahkan panduan **Pindah HP** dari layar Pemulihan, dengan alur portable berbasis backup JSON terenkripsi.
+- Menjelaskan perbedaan antara salinan keselamatan lokal (`prerestore`/`predrive`) dan backup portable untuk perangkat baru.
+- Tombol panduan dapat membuka alur Ekspor JSON langsung.
+- Konfirmasi restore/hapus salinan di RecoverySettings dipindahkan dari `window.confirm` ke dialog terpadu yang sudah memiliki focus trap, Escape handling, dan scroll lock.
+- Ditambahkan `tests/t_v18.mjs` untuk regresi migrasi dan dialog.
+- Verifikasi: **13/13 test suite lulus**.
+- Build produksi belum diverifikasi karena dependency Vite belum tersedia di environment ini.
+
 ## v16 — Visual Polish & Interaction Refinement (29 Nov 2026)
 
 - Menambahkan token spacing/radius dan primitive UI bersama untuk menjaga konsistensi jarak, label, metadata, target sentuh, focus state, dan feedback tekan tanpa mengubah struktur data atau rute.
@@ -95,3 +112,22 @@ Lihat ROADMAP.md.
 - CSS mobile: scroll-padding/scroll-margin untuk kontrol form serta baseline tinggi kontrol sentuh 44px.
 - Tidak mengubah ID navigasi, alur data, ekspor/impor JSON, atau modul fitur.
 - Validasi: perubahan source diperiksa secara statis. Build dan pengujian interaksi di perangkat fisik tetap perlu dijalankan.
+
+## v17 — Recovery & Safety Copy UI (29 Nov 2026)
+- Menambahkan layar **Pemulihan & Salinan Keselamatan** di Kunci Aplikasi → Pemulihan.
+- Salinan `lifeos:prerestore:<workspace>` dan `lifeos:predrive:<workspace>` yang sebelumnya dibuat diam-diam kini dapat dilihat, dipulihkan, atau dihapus.
+- Pemulihan menggunakan validasi backup yang sama dengan alur JSON restore dan tidak menghapus salinan keselamatan sebelum restore berhasil.
+- Ditambahkan panduan eksplisit bahwa salinan keselamatan bersifat lokal-perangkat; untuk pindah HP gunakan ekspor JSON terenkripsi sebagai jalur portabel.
+- Ditambahkan `tests/t_v17.mjs` (8 pemeriksaan source-level).
+- `npm test`: **12/12 suite lulus**.
+- Build produksi belum dapat diverifikasi di environment ini karena Vite/dependency tidak tersedia.
+
+
+## v19 — Security Hardening
+- Added a production baseline Content Security Policy in `index.html` with restricted script, network, object, frame, worker, and form sources.
+- Added Referrer-Policy and Permissions-Policy metadata.
+- Moved Google Drive OAuth access-token caching from persistent `localStorage` to session-scoped `sessionStorage`.
+- Added security UI copy explaining Drive token session lifetime.
+- Added regression coverage in `tests/t_v19.mjs`.
+
+Note: the app still stores LIFE OS application data locally in browser storage; v19 does not claim full at-rest encryption of that application data.

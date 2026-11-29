@@ -30,7 +30,7 @@ Izin yang diminta: membuat dan membuka file yang dibuat aplikasi ini di Drive An
 
 Cadangan berupa file JSON (life-os-backup.json, dan life-os-backup-<id>.json untuk akun tambahan) di Drive Anda. Isinya teks biasa: aplikasi tidak mengenkripsinya sebelum diunggah. Dikirim lewat HTTPS.
 
-Token akses Google (berlaku sekitar 1 jam) disimpan di localStorage perangkat ini. Karena tidak ada server, “login Google” hanya menentukan identitas di sisi aplikasi pada perangkat Anda; tidak ada server kami yang memverifikasinya.
+Token akses Google (berlaku sekitar 1 jam) dipertahankan selama sesi browser/tab dan tidak disimpan permanen di localStorage. Karena tidak ada server, “login Google” hanya menentukan identitas di sisi aplikasi pada perangkat Anda; tidak ada server kami yang memverifikasinya.
 
 Keluar menghapus token di perangkat ini. Anda dapat mencabut akses aplikasi kapan saja dari pengaturan akun Google Anda.
 
@@ -104,7 +104,7 @@ Permissions requested: create and open files created by this app in your Drive (
 
 The backup is a JSON file (life-os-backup.json, and life-os-backup-<id>.json for extra accounts) in your Drive. It is plain text: the app does not encrypt it before upload. It is sent over HTTPS.
 
-The Google access token (valid about 1 hour) is kept in localStorage on this device. Because there is no server, “Google sign-in” only establishes identity inside the app on your device; no server of ours verifies it.
+The Google access token (valid about 1 hour) is kept only for the browser/tab session and is not persisted in localStorage. Because there is no server, “Google sign-in” only establishes identity inside the app on your device; no server of ours verifies it.
 
 Signing out removes the token on this device. You can revoke the app’s access at any time from your Google account settings.
 

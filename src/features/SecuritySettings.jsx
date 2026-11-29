@@ -174,6 +174,10 @@ export default function SecuritySettings({ lang, cfg, onChange, onLockNow, onBac
         <Btn variant="secondary" onClick={onLockNow} className="w-full"><Fingerprint className="w-4 h-4" /> {tr('sec_lock_now')}</Btn>
       )}
       <p className="text-[11px] text-life-muted px-1">{tr('sec_local_note')}</p>
+      <Card className="p-4 space-y-2">
+        <p className="text-xs font-semibold text-life-text">Perlindungan sesi Drive</p>
+        <p className="text-[11px] leading-5 text-life-muted">Token akses Google hanya dipertahankan selama sesi browser/tab dan dihapus saat Anda keluar. Data LIFE OS tetap tersimpan lokal sesuai pengaturan aplikasi.</p>
+      </Card>
     </div>
   );
 }

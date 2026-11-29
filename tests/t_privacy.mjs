@@ -13,7 +13,7 @@ const all = JSON.stringify(PRIVACY);
 // Klaim vs kode
 const drive = rd('src/driveSync.js');
 ok('kode: scope Drive = drive.file', /auth\/drive\.file/.test(drive) && !/auth\/drive[ '"]/.test(drive.replace('auth/drive.file', '')));
-ok('kode: token Drive disimpan di localStorage', /localStorage\.setItem\(\s*TOKEN_KEY/.test(drive));
+ok('kode: token Drive disimpan di sessionStorage', /tokenStore\.set\(\s*TOKEN_KEY/.test(drive) && /sessionStorage/.test(drive) && !/localStorage\.setItem\(\s*TOKEN_KEY/.test(drive));
 ok('kode: cadangan Drive tanpa enkripsi (JSON.stringify langsung)', /const body = JSON\.stringify\(data\)/.test(drive) && !/vaultCrypto|encrypt/.test(drive));
 const vault = rd('src/features/vaultCrypto.js');
 ok('kode: ekspor memakai AES-GCM + PBKDF2', /AES-GCM/.test(vault) && /PBKDF2/.test(vault));

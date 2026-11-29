@@ -73,6 +73,7 @@ import {
   Activity,
   Scale,
   HeartHandshake,
+  ArchiveRestore,
   Cake,
   PhoneCall,
   MessageSquare,
@@ -120,6 +121,7 @@ import FinanceOverview from './features/FinanceOverview.jsx';
 import TemplatesView from './features/TemplatesView.jsx';
 import NotificationSettings from './features/NotificationSettings.jsx';
 import SecuritySettings from './features/SecuritySettings.jsx';
+import RecoverySettings from './features/RecoverySettings.jsx';
 import SearchModal from './features/SearchModal.jsx';
 import ExportModal from './features/ExportModal.jsx';
 import DueList from './features/DueList.jsx';
@@ -9090,6 +9092,7 @@ function LifeOsWorkspace() {
   const [toast, setToast] = useState(null);
   // v16: explicit local persistence feedback. The save path remains synchronous/offline-first.
   const [saveState, setSaveState] = useState('saved');
+  const [securitySubTab, setSecuritySubTab] = useState('lock');
 
   const lang = data.profile.language || 'id';
   useEffect(() => {
@@ -11124,14 +11127,34 @@ function LifeOsWorkspace() {
           />
         );
       case 'security':
-        return (
-          <SecuritySettings
+        return securitySubTab === 'recovery' ? (
+          <RecoverySettings
             lang={lang}
-            cfg={lockCfg}
-            onChange={setLockCfg}
-            onLockNow={() => setLocked(true)}
-            onBack={() => navigateTab('profile')}
+            workspaceKey={currentUser?.workspaceKey}
+            currentData={data}
+            onRestore={async (incoming) => {
+              const base = createEmptyState(lang, incoming.profile?.name || '');
+              setData({ ...base, ...incoming, profile: { ...base.profile, ...(incoming.profile || {}) } });
+              setSecuritySubTab('lock');
+              notify(lang === 'id' ? 'Salinan keselamatan dipulihkan.' : 'Safety copy restored.');
+            }}
+            onBack={() => setSecuritySubTab('lock')}
+            onOpenExport={() => setExportOpen(true)}
           />
+        ) : (
+          <div className="space-y-4">
+            <div className="max-w-2xl mx-auto grid grid-cols-2 gap-2">
+              <Button variant={securitySubTab === 'lock' ? 'primary' : 'secondary'} onClick={() => setSecuritySubTab('lock')}>Kunci Aplikasi</Button>
+              <Button variant="secondary" onClick={() => setSecuritySubTab('recovery')}><ArchiveRestore className="w-4 h-4" /> {lang === 'id' ? 'Pemulihan' : 'Recovery'}</Button>
+            </div>
+            <SecuritySettings
+              lang={lang}
+              cfg={lockCfg}
+              onChange={setLockCfg}
+              onLockNow={() => setLocked(true)}
+              onBack={() => navigateTab('profile')}
+            />
+          </div>
         );
       case 'activity':
         return (

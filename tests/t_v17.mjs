@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const recovery = fs.readFileSync(new URL('../src/features/RecoverySettings.jsx', import.meta.url), 'utf8');
+const i18n = fs.readFileSync(new URL('../src/features/i18n.js', import.meta.url), 'utf8');
+assert.match(app, /RecoverySettings/);
+assert.match(app, /lifeos:prerestore/);
+assert.match(app, /lifeos:predrive/);
+assert.match(recovery, /isValidBackup/);
+assert.match(recovery, /onRestore/);
+assert.match(recovery, /workspaceKey/);
+assert.match(i18n, /recovery_title/);
+assert.match(i18n, /recovery_hp_hint/);
+console.log('t_v17: 8/8 passed');

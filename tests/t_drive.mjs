@@ -8,9 +8,10 @@ const src = fs.readFileSync(new URL('../src/driveSync.js', import.meta.url), 'ut
 const tmp = path.join(os.tmpdir(), `driveSync-test-${process.pid}.mjs`);
 fs.writeFileSync(tmp, src);
 
-// localStorage palsu berisi token valid supaya getToken() tidak membuka jendela Google
+// sessionStorage palsu berisi token valid supaya getToken() tidak membuka jendela Google.
 const store = { 'lifeos:drive_token': JSON.stringify({ value: 'tok', exp: Date.now() + 3600000 }) };
-globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+globalThis.sessionStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 globalThis.window = {};
 
 const { backupToDrive, loadCloud, net } = await import(tmp);

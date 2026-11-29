@@ -7,6 +7,10 @@
     <meta name="description" content="LIFE OS: catat keuangan, tugas, kebiasaan, dan usaha (kasir, stok, laporan) dalam satu aplikasi. Data tersimpan di perangkat Anda dan Google Drive Anda sendiri." />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#171412" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="permissions-policy" content="camera=(self), microphone=(), geolocation=(), payment=()" />
+    <!-- Production baseline CSP. Inline styles remain allowed because the current UI uses React/Tailwind inline styles; script execution is restricted to the app and Google Identity Services. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://www.googleapis.com; img-src 'self' data: blob: https://*.googleusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; frame-src https://accounts.google.com; form-action 'self';" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
