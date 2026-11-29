@@ -49,3 +49,7 @@ Dipindah: `HANDOFF_V31.md` → `docs/history/`.
 - **Tombol Hapus "tidak berbuat apa-apa"**: dialog konfirmasi (`ConfirmDialog` di `App.jsx`) dirender di pohon aplikasi dengan `z-50`, sedangkan `Sheet` di-portal ke `<body>` — sehingga Sheet menutupi dialog. `Modal` kini punya prop `onTop` (portal + `z-[70]`), dipakai `ConfirmDialog`.
 - **Logika hapus produk**: perhitungan HPP yang tertaut (`hppRecords[].productId`) kini dilepas (`productId: ''`) agar tidak menunjuk produk yang sudah hilang; pesan konfirmasi menyebut jumlahnya; ada notifikasi "Produk dihapus".
 - Tes baru `tests/t_v32b.mjs`. `npm test` 28/28, esbuild bersih. Belum diverifikasi di perangkat/`vite build`.
+
+## v32.2 — Semua switch jadi satu komponen
+- Masih ada 3 switch buatan sendiri dengan pola lama (`ewallet/parts.jsx` → "Sembunyikan saldo" & "Atur tampilan beranda", `DriveBackup.jsx` → cadangan otomatis) yang tampil sebagai lingkaran di HP. Kini semuanya memakai `Switch` dari `features/ui.jsx` (`parts.jsx` me-re-export). `t_v32b` menjaga agar tidak ada `role="switch"` buatan sendiri.
+- Input form HPP: diuji di Chromium headless (emulasi HP, ketuk + ketik) pada `BizHpp` terpisah → semua kolom bisa diketik. Keluhan "tidak bisa diketik" di aplikasi nyata BELUM direproduksi; butuh detail dari pemilik.

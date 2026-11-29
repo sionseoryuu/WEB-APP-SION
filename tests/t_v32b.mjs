@@ -11,5 +11,14 @@ t('ConfirmDialog memakai onTop', /<Modal open=\{open\} onClose=\{onCancel\}[^>]*
 t('ModalInner onTop -> z-[70] + createPortal', app.includes("onTop ? 'z-[70]'") && app.includes('createPortal(node, document.body)'));
 t('App mengimpor createPortal', app.includes("import { createPortal } from 'react-dom'"));
 t('hapus produk melepas tautan hppRecords', stock.includes("productId: ''") && stock.includes('hppRecords'));
+// Semua switch harus lewat <Switch> bersama (ui.jsx); tidak boleh ada tombol w-11 h-6 buatan sendiri.
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+const srcFiles = walk('src').filter((f) => /\.(jsx|js)$/.test(f));
+const offenders = srcFiles.filter((f) => f !== 'src/features/ui.jsx' && /role="switch"/.test(fs.readFileSync(f, 'utf8')));
+t('tidak ada role="switch" buatan sendiri di luar ui.jsx: ' + offenders.join(','), offenders.length === 0);
+const trackBtn = srcFiles.filter((f) => /<button[^>]*className=\{?[`"][^`"]*\bw-11 h-6\b/.test(fs.readFileSync(f, 'utf8')));
+t('tidak ada <button> dengan w-11 h-6 langsung: ' + trackBtn.join(','), trackBtn.length === 0);
+t('parts.jsx Switch = re-export dari ui.jsx', /export \{ Switch \} from '..\/features\/ui.jsx'/.test(fs.readFileSync('src/ewallet/parts.jsx', 'utf8')));
+t('DriveBackup memakai <Switch', fs.readFileSync('src/DriveBackup.jsx', 'utf8').includes('<Switch '));
 console.log(`${ok}/${ok + bad} pemeriksaan v32b lulus`);
 process.exit(bad ? 1 : 0);

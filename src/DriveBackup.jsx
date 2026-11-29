@@ -3,6 +3,7 @@ import { backupToDrive, restoreFromDrive, getSeen } from './driveSync.js';
 import { loadAutoPrefs, saveAutoPrefs, runAutoBackup, hashData } from './features/autoBackup.js';
 import { makeTr } from './features/i18n.js';
 import { askConfirm } from './features/dialog.jsx';
+import { Switch } from './features/ui.jsx';
 
 const driveError = (e, tr) => {
   const m = String(e?.message || e);
@@ -159,17 +160,7 @@ export default function DriveBackup({ lang = 'id', data, onRestore }) {
             <p className="text-xs font-semibold text-life-text">{tr('bk_auto')}</p>
             <p className="text-[11px] text-life-muted">{tr('bk_auto_desc')}</p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={auto.enabled}
-            aria-label={tr('bk_auto')}
-            disabled={busy}
-            onClick={() => toggleAuto(!auto.enabled)}
-            className={`relative w-11 h-6 rounded-full transition-colors shrink-0 disabled:opacity-50 ${auto.enabled ? 'bg-life-accent' : 'bg-life-border/60'}`}
-          >
-            <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-life-bg transition-transform ${auto.enabled ? 'translate-x-5' : ''}`} />
-          </button>
+          <Switch checked={auto.enabled} onChange={toggleAuto} label={tr('bk_auto')} disabled={busy} />
         </div>
         {auto.enabled && (
           <>

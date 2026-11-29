@@ -28,20 +28,8 @@ export const Avatar = ({ profile, size = 44, className = '' }) => {
   );
 };
 
-export const Switch = ({ checked, onChange, label }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    aria-label={label}
-    onClick={() => onChange(!checked)}
-    className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${checked ? 'bg-life-accent' : 'bg-life-border/60'}`}
-  >
-    <span
-      className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-life-bg transition-transform ${checked ? 'translate-x-5' : ''}`}
-    />
-  </button>
-);
+// Switch kini satu komponen bersama di features/ui.jsx (menghindari trek yang melar jadi lingkaran di mobile).
+export { Switch } from '../features/ui.jsx';
 
 export const SectionTitle = ({ children, action, onAction }) => (
   <div className="flex items-center justify-between px-1 mb-2.5">
