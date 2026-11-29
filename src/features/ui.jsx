@@ -67,7 +67,7 @@ const SheetInner = ({ onClose, title, subtitle, children, closeLabel, wide }) =>
   return createPortal(
     <div ref={ref} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div
-        className={`w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'} rounded-t-3xl sm:rounded-2xl bg-life-surface border border-life-border/70 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col life-motion-enter`}
+        className={`w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'} rounded-t-3xl sm:rounded-2xl bg-life-surface border border-life-border/70 shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col life-motion-enter`}
       >
         <div className="flex items-start justify-between p-4 sm:p-5 border-b border-life-border/40 bg-life-bg/50">
           <div className="min-w-0 pr-2">
@@ -78,7 +78,7 @@ const SheetInner = ({ onClose, title, subtitle, children, closeLabel, wide }) =>
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-4 sm:p-5 overflow-y-auto space-y-4">{children}</div>
+        <div className="p-4 sm:p-5 overflow-y-auto overscroll-contain space-y-4" style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>{children}</div>
       </div>
     </div>,
     document.body

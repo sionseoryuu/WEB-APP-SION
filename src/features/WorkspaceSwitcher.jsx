@@ -96,7 +96,7 @@ export default function WorkspaceSheet({ open, onClose, lang, list, currentId, e
     <div ref={dlgRef} className="fixed inset-0 z-50 flex items-end lg:items-center lg:justify-center" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <button tabIndex={-1} aria-hidden="true" aria-label={L('Tutup', 'Close')} className="absolute inset-0 bg-black/60" onClick={close} />
       <div
-        className="relative w-full lg:max-w-md max-h-[85vh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-life-surface border-t border-life-border/60 px-4 pt-3 life-motion-enter"
+        className="relative w-full lg:max-w-md max-h-[85dvh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-life-surface border-t border-life-border/60 px-4 pt-3 life-motion-enter"
         style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
       >
         <div className="mx-auto w-10 h-1 rounded-full bg-life-border mb-3" />

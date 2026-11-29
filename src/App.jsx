@@ -1237,7 +1237,7 @@ const ModalInner = ({ onClose, title, subtitle, children, maxWidth, onTop = fals
   const node = (
     <div ref={ref} className={`fixed inset-0 ${onTop ? 'z-[70]' : 'z-50'} flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div
-        className={`w-full ${maxWidth} rounded-t-3xl sm:rounded-2xl bg-life-surface border border-life-border/70 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col life-motion-enter`}
+        className={`w-full ${maxWidth} rounded-t-3xl sm:rounded-2xl bg-life-surface border border-life-border/70 shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col life-motion-enter`}
       >
         <div className="flex items-start justify-between p-4 sm:p-5 border-b border-life-border/40 bg-life-bg/50">
           <div className="min-w-0 pr-2">
@@ -1252,13 +1252,14 @@ const ModalInner = ({ onClose, title, subtitle, children, maxWidth, onTop = fals
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-4 sm:p-5 overflow-y-auto space-y-4">{children}</div>
+        <div className="p-4 sm:p-5 overflow-y-auto overscroll-contain space-y-4" style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>{children}</div>
       </div>
     </div>
   );
-  // Dialog `onTop` (konfirmasi) dirender lewat portal ke <body> setelah Sheet (yang juga portal),
-  // jika tidak ia tertutup lembar form dan tombol Hapus tampak "tidak berbuat apa-apa".
-  return onTop && typeof document !== 'undefined' ? createPortal(node, document.body) : node;
+  // Selalu lewat portal ke <body>: induk beranimasi (life-motion-enter / transform) membuat konteks susun baru,
+  // sehingga modal `fixed` terjebak di bawah bilah navigasi bawah (z-30) dan bagian bawah form tak terlihat.
+  // `onTop` (konfirmasi) tetap di atas Sheet berkat z-[70].
+  return typeof document !== 'undefined' ? createPortal(node, document.body) : node;
 };
 
 const ConfirmDialog = ({ open, title, message, confirmLabel = 'Delete', cancelLabel = 'Cancel', onConfirm, onCancel }) => (
