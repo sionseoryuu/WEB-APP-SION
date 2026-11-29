@@ -97,3 +97,11 @@ Nilai ini adalah **baseline risiko berdasarkan source dan pengujian yang tersedi
 5. Jalankan Lighthouse dan audit WCAG 2.2 AA dengan keyboard dan screen reader.
 6. Untuk multi-pengguna atau data finansial sensitif, gunakan backend autentikasi dan otorisasi server, enkripsi-at-rest dengan pengelolaan kunci yang benar, validasi server, rate limiting, dan audit log. Jangan menganggap localStorage sebagai database aman.
 
+
+
+## v16 — Visual Polish & Interaction Refinement
+Audit source v15 difokuskan pada empat area: konsistensi spacing/typography, empty/loading states, feedback persistensi, dan mobile/accessibility interaction. Tidak ditemukan kebutuhan untuk mengubah schema, LocalStorage keys, JSON import/export, atau modul fitur.
+
+Perubahan: token spacing/radius + primitive UI reusable di `src/index.css`; status simpan lokal dengan `aria-live` di shell utama; target sentuh ikon dan dashboard mobile dipadatkan secara adaptif; press/focus behavior dibuat lebih konsisten; skeleton shimmer reusable ditambahkan dan otomatis dinonaktifkan untuk reduced motion.
+
+Validasi: `npm test` = 10/10 suite lulus; build belum dapat diverifikasi sebelum dependency install tersedia.

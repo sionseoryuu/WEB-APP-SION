@@ -44,3 +44,19 @@ Kode di zip ini = hasil Tahap A, B, sebagian C, dan perbaikan a11y. Semua suite 
 
 ## Dokumen lain
 `README.md` (cara pakai & setup), `CHANGELOG.md`, `ROADMAP.md`, `PRIVACY.md`, `AI_SETUP.md`, `docs/` (SECURITY_REPORT, TEST_REPORT, AUDIT_REPORT, HANDOFF_ARCHIVE = log sesi lengkap).
+
+## v16 — Visual Polish & Interaction Refinement
+Status: siap diuji.
+
+Fokus v16: konsistensi visual dan interaksi tanpa perubahan schema/data flow. Ditambahkan token spacing/radius, primitive touch/focus/press, skeleton shimmer yang reduced-motion aware, feedback save lokal, dan penyempurnaan layout dashboard mobile.
+
+Regresi: 11/11 suite lulus. Build Vite belum terverifikasi di environment handoff karena dependency install timeout dan Vite tidak tersedia di `node_modules`.
+
+File utama berubah:
+- `src/index.css`
+- `src/App.jsx`
+- `src/ewallet/HomeView.jsx`
+- `tests/t_v16.mjs`
+- `docs/AUDIT_REPORT.md`
+- `docs/TEST_REPORT.md`
+- `CHANGELOG.md`

@@ -80,7 +80,7 @@ export default function HomeView({
   const showChecklist = checklist.some((c) => !c.done) && data.transactions.length < 3;
 
   return (
-    <div className="space-y-5 max-w-xl mx-auto lg:max-w-3xl">
+    <div className="space-y-4 sm:space-y-5 max-w-xl mx-auto lg:max-w-3xl life-page">
       {/* Header (mobile) */}
       <div className="flex items-center gap-3 lg:hidden">
         <button onClick={() => onNavigate('profile')} aria-label={L('Profil saya', 'My profile')}>
@@ -107,10 +107,10 @@ export default function HomeView({
                       : L('Tersimpan di perangkat ini', 'Saved on this device')}
           </span>
         </div>
-        <button onClick={onOpenSearch} className="p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted" aria-label={L('Cari', 'Search')}>
+        <button onClick={onOpenSearch} className="life-icon-button bg-life-surface border border-life-border/50 text-life-muted life-press" aria-label={L('Cari', 'Search')}>
           <Search className="w-4 h-4" />
         </button>
-        <button onClick={onOpenBriefing} className="p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted" aria-label={L('Ringkasan harian', 'Daily briefing')}>
+        <button onClick={onOpenBriefing} className="life-icon-button bg-life-surface border border-life-border/50 text-life-muted life-press" aria-label={L('Ringkasan harian', 'Daily briefing')}>
           <Send className="w-4 h-4" />
         </button>
       </div>
@@ -164,9 +164,9 @@ export default function HomeView({
 
       {/* Aksi cepat */}
       {sec.shortcuts && (
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 min-[380px]:grid-cols-4 gap-2.5 sm:gap-2">
           {shortcuts.map((s) => (
-            <button key={s.label} onClick={s.onClick} className="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-life-surface border border-life-border/40 shadow-sm active:scale-95 transition-transform">
+            <button key={s.label} onClick={s.onClick} className="flex min-h-[96px] flex-col items-center justify-center gap-1.5 py-3 rounded-2xl bg-life-surface border border-life-border/40 shadow-sm life-press">
               <span className="w-11 h-11 rounded-2xl bg-life-accent/15 text-life-accent flex items-center justify-center">
                 <s.icon className="w-5 h-5" />
               </span>
@@ -266,13 +266,13 @@ export default function HomeView({
 
       {/* Hari ini */}
       {sec.today && (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 sm:gap-2">
           {[
             { icon: ListTodo, value: openTasks, label: L('Tugas aktif', 'Open tasks'), tab: 'tasks' },
             { icon: Flame, value: `${habitsDone}/${data.habits.length}`, label: L('Kebiasaan', 'Habits'), tab: 'habits' },
             { icon: CalendarDays, value: eventsToday, label: L('Agenda hari ini', 'Events today'), tab: 'calendar' },
           ].map((c) => (
-            <button key={c.tab} onClick={() => onNavigate(c.tab)} className="rounded-2xl bg-life-surface border border-life-border/40 p-3 text-left">
+            <button key={c.tab} onClick={() => onNavigate(c.tab)} className="rounded-2xl bg-life-surface border border-life-border/40 p-3 text-left life-press">
               <c.icon className="w-4 h-4 text-life-accent" />
               <p className="text-lg font-bold text-life-text tabular-nums mt-1.5">{c.value}</p>
               <p className="text-[11px] text-life-muted leading-tight">{c.label}</p>
@@ -287,9 +287,9 @@ export default function HomeView({
           <SectionTitle action={L('Semua menu', 'All menu')} onAction={onOpenMenu}>
             {L('Pintasan', 'Shortcuts')}
           </SectionTitle>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 min-[380px]:grid-cols-4 gap-2.5 sm:gap-2">
             {pinned.map((s) => (
-              <button key={s.id} onClick={() => onNavigate(s.id)} className="flex flex-col items-center gap-1.5 py-2.5 rounded-2xl bg-life-surface border border-life-border/40 active:scale-95 transition-transform">
+              <button key={s.id} onClick={() => onNavigate(s.id)} className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 py-2.5 rounded-2xl bg-life-surface border border-life-border/40 life-press">
                 <s.icon className="w-5 h-5 text-life-accent" />
                 <span className="text-[11px] text-life-text text-center leading-tight">{s.label[lang]}</span>
               </button>

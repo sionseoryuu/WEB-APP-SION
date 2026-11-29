@@ -1,3 +1,13 @@
+## v16 — Visual Polish & Interaction Refinement (29 Nov 2026)
+
+- Menambahkan token spacing/radius dan primitive UI bersama untuk menjaga konsistensi jarak, label, metadata, target sentuh, focus state, dan feedback tekan tanpa mengubah struktur data atau rute.
+- Menambahkan skeleton shimmer yang menghormati `prefers-reduced-motion` untuk state loading yang membutuhkan placeholder pada implementasi UI berikutnya.
+- Menambahkan feedback penyimpanan lokal yang eksplisit (`Menyimpan…` / `Tersimpan` / `Gagal menyimpan`) dengan `aria-live`; jalur persistensi tetap synchronous dan offline-first.
+- Memperhalus dashboard mobile: grid aksi/pintasan lebih adaptif pada layar sangat sempit, kartu metrik lebih mudah disentuh, spacing vertikal lebih konsisten, dan tombol ikon memenuhi target sentuh 44px.
+- Memperhalus transisi interaksi dengan primitive `life-press`, tanpa mengubah alur navigasi atau data.
+- Mempertahankan dark brown + warm accent, seluruh modul, struktur data, ekspor/impor JSON, sinkronisasi, dan identitas navigasi v15.
+- Verifikasi v16: seluruh 10 test suite lulus; build Vite akan diverifikasi setelah dependensi tersedia.
+
 # CHANGELOG
 
 ## V2 — Fase 1 & 2 (parsial) — 28 Nov 2026
@@ -77,3 +87,11 @@ Temuan yang BELUM diperbaiki (lihat HANDOFF "Keamanan & batas"): cadangan Drive 
 
 ## Belum dikerjakan
 Lihat ROADMAP.md.
+
+### Langkah 13 — Mobile UX refinement (29 Nov 2026)
+- Navigasi bawah: target sentuh item utama minimal 48px; tombol Menu tengah sedikit diperkecil pada layar kecil agar tidak mendominasi.
+- Menu fitur: tinggi lembar mengikuti `dvh` dan mendukung overscroll containment; kolom fitur menjadi 3 pada ponsel sempit (4 mulai breakpoint `sm`) dengan target sentuh lebih lapang.
+- Pencarian menu dibuat sticky saat daftar fitur digulir; aksi cepat diberi area sentuh dan feedback tekan yang lebih jelas.
+- CSS mobile: scroll-padding/scroll-margin untuk kontrol form serta baseline tinggi kontrol sentuh 44px.
+- Tidak mengubah ID navigasi, alur data, ekspor/impor JSON, atau modul fitur.
+- Validasi: perubahan source diperiksa secara statis. Build dan pengujian interaksi di perangkat fisik tetap perlu dijalankan.

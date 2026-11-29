@@ -20,3 +20,8 @@ Di luar `npm test`, CI juga menjalankan `vite build` dan Lighthouse (job `lighth
 
 ## TIDAK diuji otomatis (jangan dianggap lulus)
 Render UI/E2E (registrasi, login, ruang kerja, POS, restore, offline), 2 perangkat nyata untuk konflik sinkron, Google OAuth/Drive asli, OCR/AI, APK, responsif tablet/desktop, layar di dalam aplikasi untuk aksesibilitas (butuh Playwright + axe).
+
+## v16 — Visual Polish & Interaction Refinement
+- `npm test`: **11/11 suite lulus**.
+- Tambahan regresi `tests/t_v16.mjs`: 9 pemeriksaan source-level untuk skeleton, save feedback, reduced-motion, target sentuh, dan dashboard mobile.
+- `npm run build`: **belum dapat dijalankan di environment ini** karena instalasi dependency npm tidak selesai sebelum timeout; `node_modules/vite` tidak tersedia. Tidak ada perubahan dependency pada v16.

@@ -875,7 +875,6 @@ const NAV_GROUPS = [
   {
     labelKey: 'grp_wealth',
     items: [
-      { id: 'overview', labelKey: 'nav_overview', icon: Landmark },
       { id: 'wallet', labelKey: 'nav_wallet', icon: Wallet },
       { id: 'budgets', labelKey: 'nav_budgets', icon: PieChart },
       { id: 'savings', labelKey: 'nav_savings', icon: PiggyBank },
@@ -9038,13 +9037,18 @@ function LifeOsWorkspace() {
 
   // Simpan otomatis ke perangkat setiap ada perubahan
   useEffect(() => {
+    setSaveState('saving');
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ user: currentUser, data }));
       if (currentUser?.workspaceKey) {
         localStorage.setItem(wsStoreKey(currentUser.workspaceKey), JSON.stringify(data));
       }
+      // Let the UI paint the saving state before switching to the stable saved state.
+      const id = window.setTimeout(() => setSaveState('saved'), 120);
+      return () => window.clearTimeout(id);
     } catch (err) {
       console.error('Local save failed:', err);
+      setSaveState('error');
     }
   }, [data, currentUser]);
 
@@ -9061,6 +9065,7 @@ function LifeOsWorkspace() {
     });
   }, [currentUser?.baseKey, currentUser?.wsId, curType, curName]);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [navSearchQuery, setNavSearchQuery] = useState('');
   const [maskBalances, setMaskBalances] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState('synced');
@@ -9083,6 +9088,8 @@ function LifeOsWorkspace() {
     onConfirm: () => {},
   });
   const [toast, setToast] = useState(null);
+  // v16: explicit local persistence feedback. The save path remains synchronous/offline-first.
+  const [saveState, setSaveState] = useState('saved');
 
   const lang = data.profile.language || 'id';
   useEffect(() => {
@@ -11420,13 +11427,28 @@ function LifeOsWorkspace() {
           </div>
         </div>
 
-        <nav aria-label={lang === 'id' ? 'Menu samping' : 'Sidebar'} className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-          {NAV_GROUPS.map((group) => (
+        <nav aria-label={lang === 'id' ? 'Menu samping' : 'Sidebar'} className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-life-muted pointer-events-none" aria-hidden="true" />
+            <input
+              type="search"
+              value={navSearchQuery}
+              onChange={(event) => setNavSearchQuery(event.target.value)}
+              placeholder={lang === 'id' ? 'Cari fitur...' : 'Search features...'}
+              aria-label={lang === 'id' ? 'Cari fitur navigasi' : 'Search navigation features'}
+              className="w-full rounded-xl bg-life-bg border border-life-border/60 py-2.5 pl-9 pr-3 text-sm text-life-text placeholder:text-life-muted outline-none focus:border-life-accent/70 focus:ring-2 focus:ring-life-accent/15"
+            />
+          </div>
+          {NAV_GROUPS.map((group) => {
+            const query = navSearchQuery.trim().toLocaleLowerCase();
+            const visibleItems = group.items.filter((item) => !query || t(item.labelKey).toLocaleLowerCase().includes(query));
+            if (!visibleItems.length) return null;
+            return (
             <div key={group.labelKey} className="space-y-1">
               <div className="px-3 text-[11px] font-semibold uppercase tracking-widest text-life-muted">
                 {t(group.labelKey)}
               </div>
-              {group.items.map((item) => {
+              {visibleItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
                 return (
@@ -11453,7 +11475,13 @@ function LifeOsWorkspace() {
                 );
               })}
             </div>
-          ))}
+            );
+          })}
+          {navSearchQuery.trim() && !NAV_GROUPS.some((group) => group.items.some((item) => t(item.labelKey).toLocaleLowerCase().includes(navSearchQuery.trim().toLocaleLowerCase()))) && (
+            <p className="px-3 py-4 text-xs text-life-muted" role="status">
+              {lang === 'id' ? 'Fitur tidak ditemukan.' : 'No features found.'}
+            </p>
+          )}
         </nav>
 
         <div className="p-4 border-t border-life-border/35 space-y-2">
@@ -11512,6 +11540,16 @@ function LifeOsWorkspace() {
                 {makeTr(lang)('sync_reconnect')}
               </button>
             )}
+            <span
+              className="life-save-status hidden sm:inline-flex"
+              data-state={saveState}
+              role="status"
+              aria-live="polite"
+              title={saveState === 'error' ? (lang === 'id' ? 'Penyimpanan lokal gagal' : 'Local save failed') : undefined}
+            >
+              {saveState === 'saving' ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="w-3 h-3" aria-hidden="true" />}
+              {saveState === 'saving' ? (lang === 'id' ? 'Menyimpan…' : 'Saving…') : saveState === 'error' ? (lang === 'id' ? 'Gagal menyimpan' : 'Save failed') : (lang === 'id' ? 'Tersimpan' : 'Saved')}
+            </span>
             <WorkspaceChip current={currentWs} lang={lang} onClick={openSwitcher} className="hidden lg:inline-flex max-w-[200px]" />
             <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-life-surface border border-life-border/40 text-[11px] text-life-muted">
               <Cloud className={`w-3.5 h-3.5 ${isGoogle && syncStatus !== 'synced' ? 'text-[#D9A441]' : 'text-[#87B082]'}`} />
@@ -11572,7 +11610,7 @@ function LifeOsWorkspace() {
         </header>
 
         {/* MODULE CONTENT WITH SMOOTH TRANSITION */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-8 py-5 sm:py-8 min-w-0 space-y-6">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-8 py-5 sm:py-8 min-w-0 space-y-6" aria-busy={saveState === 'saving'}>
           <div key={activeTab} className="life-motion-enter">
             {renderModule()}
           </div>
