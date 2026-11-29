@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node scripts/run-tests.mjs",
+    "gen:privacy": "node scripts/gen-privacy.mjs",
     "cap:sync": "vite build && cap sync android"
   },
   "dependencies": {
@@ -17,6 +19,7 @@
     "@capacitor/local-notifications": "^6.1.0",
     "@capacitor/share": "^6.0.0",
     "jsqr": "^1.4.0",
+    "lenis": "1.1.20",
     "lucide-react": "^0.454.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -30,5 +33,8 @@
     "tailwindcss": "^3.4.14",
     "vite": "^5.4.10",
     "@capacitor/cli": "^6.1.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

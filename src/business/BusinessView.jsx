@@ -10,6 +10,7 @@ import { bizData, incomeStatement, lowStock, monthRange, rp, salesSummary, n, th
 import { Stat, Row, SectionLabel } from './bizUi.jsx';
 import { todayYmd } from '../features/dates.js';
 import { WorkspaceChip } from '../features/WorkspaceSwitcher.jsx';
+import { Cloud } from 'lucide-react';
 
 export const BIZ_TABS = [
   { id: 'dashboard', icon: Store, id_: 'Ringkasan', en: 'Overview' },
@@ -21,7 +22,7 @@ export const BIZ_TABS = [
 ];
 
 export default function BusinessView(props) {
-  const { section, data, setData, derived, lang, maskBalances, onToggleMask, notify, askConfirm, onNavigate, onOpenTx, onOpenReceipt, currentWs, onOpenSwitcher } = props;
+  const { section, data, setData, derived, lang, maskBalances, onToggleMask, notify, askConfirm, onNavigate, onOpenTx, onOpenReceipt, currentWs, onOpenSwitcher, syncStatus = 'synced', isGoogle = false, cloudReady = false, cloudNeedsAuth = false } = props;
   const L = (a, e) => (lang === 'id' ? a : e);
   const current = BIZ_TABS.find((t) => t.id === section) || BIZ_TABS[0];
   const shop = data.pos?.shopName || data.profile.name;
@@ -38,6 +39,22 @@ export default function BusinessView(props) {
         <div className="flex-1 min-w-0">
           <p className="text-[11px] text-life-muted">{L('Mode Bisnis', 'Business Mode')}</p>
           <h1 className="text-lg font-bold text-life-text truncate">{section === 'dashboard' ? shop : L(current.id_, current.en)}</h1>
+          <span className={`inline-flex items-center gap-1 mt-0.5 text-xs truncate ${cloudNeedsAuth || syncStatus === 'offline' || syncStatus === 'conflict' || syncStatus === 'auth' ? 'text-[#D9A441]' : 'text-life-muted'}`} role="status" aria-live="polite">
+            <Cloud className="w-3 h-3 shrink-0" />
+            {cloudNeedsAuth || syncStatus === 'auth'
+              ? L('Sambungkan ulang Google', 'Reconnect Google')
+              : isGoogle && !cloudReady
+                ? L('Menyiapkan sinkronisasi…', 'Preparing sync…')
+                : syncStatus === 'syncing'
+                  ? L('Menyinkronkan…', 'Syncing…')
+                  : syncStatus === 'offline'
+                    ? L('Offline · akan disinkronkan nanti', 'Offline · will sync later')
+                    : syncStatus === 'conflict'
+                      ? L('Periksa konflik sinkronisasi', 'Review sync conflict')
+                      : isGoogle
+                        ? L('Tersinkron ke Google Drive', 'Synced to Google Drive')
+                        : L('Tersimpan di perangkat ini', 'Saved on this device')}
+          </span>
         </div>
         {onOpenSwitcher && <WorkspaceChip current={currentWs} lang={lang} onClick={onOpenSwitcher} className="max-w-[120px] shrink" />}
         <button onClick={onToggleMask} className="p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted" aria-label={L('Sembunyikan saldo', 'Hide balances')}>
@@ -50,7 +67,8 @@ export default function BusinessView(props) {
           <button
             key={t.id}
             onClick={() => onNavigate(t.id)}
-            className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors ${
+            aria-current={section === t.id ? 'page' : undefined}
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-semibold border transition-colors ${
               section === t.id ? 'bg-life-accent text-life-bg border-life-accent' : 'bg-life-surface text-life-muted border-life-border/50'
             }`}
           >
@@ -122,7 +140,7 @@ function BizHome({ data, derived, lang, maskBalances, onNavigate, onOpenTx, onOp
         {actions.slice(0, 8).map((a) => (
           <button key={a.label} onClick={a.go} className="flex flex-col items-center gap-1.5 py-2 rounded-2xl active:bg-life-surface">
             <span className="w-12 h-12 rounded-2xl bg-life-accent/15 border border-life-accent/40 text-life-accent flex items-center justify-center"><a.icon className="w-5 h-5" /></span>
-            <span className="text-[10px] text-center leading-tight text-life-soft">{a.label}</span>
+            <span className="text-[11px] text-center leading-tight text-life-soft">{a.label}</span>
           </button>
         ))}
       </div>

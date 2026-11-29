@@ -1,83 +1,46 @@
-# HANDOFF — LIFE OS (update 28 Nov 2026, v7: Akun Ganda Pribadi/Bisnis + fitur bisnis lanjutan)
+# HANDOFF — LIFE OS (update 29 Nov 2026, v13 — BACA INI DULU)
 
-## Yang berubah di v7
-**Akar masalah "pilih Pribadi/Bisnis hasilnya sama":** akun Google yang sudah punya data langsung membuka data lama (`existing || create...`), sehingga pilihan tipe di registrasi diabaikan; baris "Tipe pencatatan" di Profil juga hanya membalik label tanpa data baru. Sekarang satu login Google = beberapa **ruang kerja** (akun Pribadi / Bisnis), tiap ruang kerja punya data sendiri.
+> Dokumen ini ditulis agar sesi/asisten berikutnya bisa lanjut tanpa konteks percakapan. Perbarui bagian ini di akhir SETIAP langkah (pemilik proyek meminta ini karena batas sesi).
 
-### Ruang kerja ganda
-- `features/workspaces.js` — logika murni: kunci (`g_<sub>` = utama, `g_<sub>~<id>` = lainnya), registry lokal (`lifeos:wslist:<base>`), `pickWorkspace` (pilih/buat ruang kerja sesuai tipe), `mergeRegistry`.
-- `driveSync.js` — file Drive per ruang kerja: utama `life-os-backup.json` (kompatibel data lama), lainnya `life-os-backup-<id>.json`. `listCloudWorkspaces()` memulihkan daftar akun di perangkat baru. `setActiveWs()` untuk fitur yang tak membawa id (cadangan otomatis).
-- `features/WorkspaceSwitcher.jsx` — `WorkspaceChip` (Beranda pribadi), `WorkspaceSheet` (daftar akun + tambah akun baru).
-- `App.jsx` — `handleOnboardGoogle` (pilih tipe → buka akun bertipe itu atau buat baru), `switchWorkspace`, `createWorkspace`, logout membersihkan salinan lokal semua akun yang sudah tersinkron. `currentUser` kini punya `baseKey` & `wsId`.
-- Titik masuk "Beralih akun": chip di Beranda Pribadi, tombol "Beralih" di header Bisnis, kartu di atas Menu, baris di Profil, chip di header desktop.
-- Aturan beralih: akun lama dikirim ke Drive dulu; bila salinan lokal akun tujuan punya perubahan belum terkirim, salinan lokal dipakai (tidak ditimpa cloud).
-
-### Fitur bisnis baru
-- **Penjualan kredit (Bon):** di Kasir pilih "Bon (bayar nanti)" (nama pelanggan wajib). Pendapatan diakui saat bon dibuat (Dr Piutang / Cr Penjualan), masuk modul Utang sebagai piutang (`debts[].saleId`). Tombol "Terima" di Utang/Piutang mencatat transaksi `biz:'ar_collect'` (Dr Kas / Cr Piutang). Bon yang sudah dibayar tidak bisa di-void.
-- **Aset tetap & penyusutan** (`BizAssets.jsx`, `data.assets[]`): garis lurus per bulan, nilai sisa, tanah tidak disusutkan, beli dari kas (`biz:'asset_buy'`, kategori "Pembelian Aset Tetap") atau aset lama/modal. Masuk Laba Rugi (Beban Penyusutan) dan Neraca (Aset Tetap − Akumulasi Penyusutan).
-- **Laporan Arus Kas** (metode langsung) di tab Laporan: kas awal, operasi masuk/keluar, investasi, kas akhir (cocok dengan saldo kas Neraca).
-- Diuji dengan skenario: Neraca Saldo & Neraca seimbang, piutang = bon − pembayaran, kas akhir Arus Kas = saldo kas Neraca.
-
-### Belum diuji / ide lanjut
-- BELUM dijalankan di browser/HP (hanya bundling esbuild + uji logika murni). Uji alur: daftar Pribadi → Beralih → tambah Bisnis → keluar → masuk lagi di perangkat lain.
-- Hapus/ganti nama akun dari daftar (file Drive akun yang dihapus belum ikut dihapus).
-- Bon: cicilan sebagian (tombol Terima saat ini melunasi penuh), PPN keluaran/masukan terpisah, barcode, struk Bluetooth, multi-kasir.
-- Jalur masuk email lama (legacy) tidak punya pilihan tipe; akun tambahan tetap bisa dibuat lewat "Beralih akun".
-
----
+## Konteks pemilik & cara kerja
+- Pemilik mengerjakan dari HP: upload zip lewat **Zip2Git** ke repo `sionseoryuu/WEB-APP-SION` (GitHub Pages sudah live). Build produksi diverifikasi lewat **GitHub Actions (`ci.yml`)** — satu-satunya tempat `vite build` bisa jalan. Hasil terakhir yang dilaporkan pemilik: build/CI **tanpa error** (zip sebelum langkah 5–6).
+- Rencana jual ke banyak pengguna; ingin login Google + sinkron Drive per pengguna. Ganti tema SUDAH ADA (`theme.js`, `ThemeSettings.jsx`, dipakai di Profil & Settings) — jangan tawarkan lagi sebagai pekerjaan baru.
+- Lingkungan asisten: tanpa jaringan, tanpa `node_modules`, tanpa browser. Bundling cek sintaks: `/opt/npm-tools/node_modules/.bin/esbuild src/main.jsx --bundle --packages=external --format=esm --loader:.js=jsx --outfile=/tmp/x.js`. Arsip `.7z` tidak bisa dibuka (minta `.zip`/teks).
+- Aturan jujur: jangan klaim lulus untuk hal yang tak diuji (browser, vite build, OAuth/Drive, OCR, APK).
 
 
-## Status
-Alur registrasi 3 langkah (v5) + **Mode Bisnis lengkap (v6)**. Lolos bundling esbuild penuh; mesin akuntansi diuji dengan skenario contoh (Neraca Saldo & Neraca seimbang, nilai persediaan jurnal = nilai stok fisik). BELUM diuji di HP/browser.
+## Status saat ini (v13)
+Kode di zip ini = hasil Tahap A, B, sebagian C, dan perbaikan a11y. Semua suite uji logika lulus di lingkungan asisten (`npm test`), tetapi **belum ada yang diuji di browser/HP** dan `vite build` hanya terverifikasi lewat GitHub Actions.
+- **Tahap A (dialog):** hook `useDialogBehavior` di semua dialog. Selesai; diuji pemilik.
+- **Tahap B (sinkron Drive):** deteksi konflik (sinkron, cadangan manual, cadangan otomatis), retry/timeout, antrean unggah + penyelesaian file ganda, pilihan "Muat dari Drive / Pakai perangkat ini / Nanti". Selesai di kode; belum diuji 2 perangkat nyata.
+- **Tahap C (siap jual):** kebijakan privasi ID+EN (`src/features/privacyText.js` → `PRIVACY.md`) selesai. Sisa: alur "ganti HP" + bloker rilis di bawah.
+- **A11y/kontras:** kontras WCAG AA otomatis di `theme.js`, teks kecil/transparan diperbaiki, Lighthouse CI (job `lighthouse`; aksesibilitas ≥ 90 wajib, lain = peringatan).
 
-## Cara mode bisnis aktif
-`data.profile.ledgerType === 'business'` (dipilih saat registrasi, bisa diganti di Profil → "Tipe pencatatan").
-Efeknya: Beranda = ringkasan bisnis, tombol bawah "Dompet" -> "Kasir", Menu punya grup "Bisnis" di paling atas.
+## Bloker rilis (perlu keputusan/tindakan pemilik)
+1. Isi identitas & kontak penyelenggara: variabel build `VITE_PRIVACY_CONTACT` + ganti penanda `[ISI SEBELUM RILIS…]` di `PRIVACY.md` (atau `node scripts/gen-privacy.mjs`).
+2. Tinjauan hukum (UU PDP, usia minimum, Syarat Layanan). `PRIVACY.md` hanyalah draf teknis.
+3. Verifikasi klaim "OCR memuat berkas dari CDN pihak ketiga" di tab Network browser; ubah teks bila salah.
+4. URL kebijakan privasi publik untuk layar persetujuan Google OAuth.
 
-## File baru (src/business/)
-- `bizLogic.js` — logika murni: `buildLedger` (jurnal double-entry otomatis dari transaksi + penjualan + stok + gaji + utang/piutang), `incomeStatement`, `trialBalance`, `balanceSheet`, `salesSummary`, `calcPayslip`, teks struk/slip, CSV.
-- `BusinessView.jsx` — hub (header, pill navigasi, Ringkasan/BizHome).
-- `BizPOS.jsx` — Kasir: grid produk, item bebas, keranjang, diskon Rp/%, pajak, pelanggan, metode bayar -> akun, kembalian, struk (bagikan), riwayat, batalkan (void), pengaturan struk/pajak/metode.
-- `BizStock.jsx` — produk CRUD, stok awal, beli stok (harga rata-rata tertimbang), stok opname, stok menipis.
-- `BizPayroll.jsx` — karyawan (bulanan/harian), hitung gaji (lembur, bonus, potongan %, kasbon), bayar + slip gaji, setor potongan BPJS/pajak.
-- `BizReports.jsx` — Laba Rugi, Neraca Saldo, Neraca, Penjualan; periode bulanan/tahunan/kustom; bagikan teks & CSV.
-- `bizUi.jsx` — helper (shareText, Stat, Row).
+## Langkah berikutnya (urut)
+1. Pemilik: push, lihat Actions → job `lighthouse` → tab Summary; kirim skor/laporan bila ada yang gagal.
+2. Uji manual: restore/impor JSON (dialog), konflik 2 perangkat (akun Google sama), tema Terang & ukuran font baru.
+3. Tahap C sisa: alur "ganti HP" (panduan + uji). Layar pemulihan salinan `prerestore`/`predrive` ditunda atas permintaan pemilik (salinan ada, belum ada UI).
+4. Tahap D: CSP — JANGAN ditulis buta (Google GSI/Drive, Tesseract CDN, `api.anthropic.com` via Worker); uji di browser dulu.
+5. Tahap E: performa (pecah `App.jsx` 11,6 ribu baris + `React.lazy`), Playwright + axe untuk layar dalam-aplikasi, responsif tablet/desktop.
 
-## File berubah
-- `App.jsx`: import BusinessView; `createWorkspaceFromSetup` (bisnis: akun "Kas Usaha", kategori bisnis, `pos`, array kosong); `renderBiz`, `bizMode`, case `biz_pos|biz_stock|biz_payroll|biz_reports`; `ownHeader`/`PRIMARY_TABS`; reset data mempertahankan tipe.
-- `ewallet/parts.jsx` (BottomNav & MenuSheet menerima `bizMode`), `ewallet/services.js` (`BIZ_GROUP`), `ewallet/ProfileView.jsx` (baris ganti tipe).
+## Catatan teknis penting
+- **Jebakan nama:** di `LifeOsWorkspace` (`App.jsx`) ada `askConfirm` lokal `(title, message, onConfirm)`. Dialog berbasis Promise dari `features/dialog.jsx` diimpor sebagai `askDialog` (bentuk objek, `altLabel` → `'alt'`). `tests/t_shadow.mjs` menjaga ini.
+- `backupToDrive(data, { wsId, expectModified, strict, force })`: `expectModified` = waktu cloud terakhir yang dilihat perangkat ini; `strict` = file ada tapi belum pernah dilihat → konflik; `force` = pengguna memilih menimpa. Unggahan diantrekan per ruang kerja. Pencegahan file ganda antar perangkat bersifat "pulihkan setelah kejadian" (Drive tak punya create-if-absent).
+- Salinan keselamatan lokal: `lifeos:prerestore:<key>` (sebelum restore/muat dari Drive) dan `lifeos:predrive:<key>` (sebelum menimpa Drive). Belum ada UI pemulihannya.
+- Tema: `ensureContrast` hanya menggeser warna yang < 4,5:1; tema lolos tidak berubah.
+- Teks privasi satu sumber: ubah `privacyText.js`, jalankan `node scripts/gen-privacy.mjs`; `t_privacy` gagal bila `PRIVACY.md` basi.
+- Jangan tawarkan "ganti tema" sebagai fitur baru (sudah ada: `theme.js`, `ThemeSettings.jsx`).
 
-## Model data tambahan (di dalam `data`, ikut tersinkron ke Drive)
-`products[]`, `sales[]`, `employees[]`, `payrolls[]`, `stockMoves[]`, `pos{}`. Transaksi bisnis diberi `biz: 'sale'|'stock_buy'|'payroll'|'remit'`.
+## Risiko terbuka
+- `App.jsx` 11,6 ribu baris (ROADMAP #6). Ikon lucide `PackagePlus, PackageX, Landmark, ClipboardCheck, Settings2, UserPlus` belum diverifikasi di build asli (CI akan menunjukkan).
+- Login Google = identitas sisi-klien (tanpa server verifikasi); peran/izin Owner/Admin/Viewer TIDAK boleh hanya di frontend — butuh backend. Cadangan Drive & localStorage tidak dienkripsi aplikasi.
+- Skor audit awal (indikatif, bukan terukur): UX 58, UI 58, Usability 55, Responsive 50, A11y 55, Security 38, Completeness 60. Jangan beri skor baru tanpa bukti ukur (Lighthouse/Playwright).
 
-## Aturan akuntansi (penting)
-- Penjualan kasir = transaksi income kategori "Penjualan" + HPP dari `sales.items.cost` (hanya barang `tracked`).
-- Beli stok lewat menu Produk = **persediaan (aset)**; baru jadi HPP saat terjual. Kategori manual "Pembelian Stok" = langsung HPP (pembelian).
-- Gaji: beban = gaji kotor; kas keluar = bersih; potongan masuk "Utang Potongan Gaji" sampai disetor (kategori "Setoran Potongan Gaji").
-- Piutang/utang diambil dari modul Utang (saldo berjalan) dan diimbangi ke Modal.
-- Menghapus transaksi penjualan dari Aktivitas tidak mengembalikan stok; pakai "Batalkan penjualan" di Kasir.
-
-## Belum dibuat / ide lanjut
-- Penjualan kredit (bon pelanggan) otomatis jadi piutang.
-- Aset tetap & penyusutan, arus kas (cash flow), PPN keluaran/masukan terpisah.
-- Barcode scan di kasir, cetak struk Bluetooth (ESC/POS), multi-outlet/kasir.
-- Sidebar desktop belum memuat menu bisnis (mobile via Menu sudah).
-- Enkripsi data-at-rest (teks privasi hanya klaim "terenkripsi saat dikirim/HTTPS").
-- Ikon lucide baru (PackagePlus, PackageX, Landmark, ClipboardCheck, Settings2, UserPlus) belum diverifikasi di build asli.
-
-## v7.1 (v8 zip) — Kasir & manajemen akun
-- **Kasir (`business/BizPOS.jsx`)**: bar keranjang dirender lewat `createPortal` ke `document.body` (induk ber-`transform` membuat `fixed` salah acuan) dan disembunyikan saat lembar Pembayaran terbuka; qty bisa diketik (`QtyInput`, dibatasi stok, minimal 1); toolbar seragam 44px; kartu produk `min-h-[96px]` dengan badge di dalam kartu.
-- **Logika kasir murni** di `business/bizLogic.js`: `applySale`, `applyVoid`, `voidBlocked`, `clampQty` (diuji, lihat `tests/t_v71.mjs`).
-- **Tombol beralih akun** sama di Pribadi & Bisnis: header Bisnis memakai `WorkspaceChip`.
-- **Hapus akun**: ikon tempat sampah per akun di lembar Beralih Akun + baris "Hapus akun ini" di Profil; konfirmasi mengetik `hapus akun` (`matchesPhrase`). Urutan: hapus file Drive dulu (`deleteCloudWorkspace`; gagal → batal, tidak ada yang hilang) → salinan lokal → registry. Akun aktif dihapus → buka akun lain lewat `switchWorkspace(id, { skipPush, force })` (agar data lama tidak terkirim ulang ke Drive); akun terakhir → keluar (`planDelete`).
-- Uji: `node tests/t_v71.mjs` (10 uji). Bundling: `esbuild src/main.jsx --bundle --packages=external --format=esm --loader:.js=jsx --outfile=/tmp/x.js`.
-- Catatan: kode v7.1 sempat hilang dari sesi sebelumnya (zip v7 tidak memuatnya) sehingga ditulis ulang dari catatan; BELUM diuji di browser/HP.
-
-
-## Audit & hardening (28 Nov 2026)
-- `App.jsx`: hash kata sandi lokal baru menggunakan PBKDF2-SHA-256 (310.000 iterasi, salt acak 16 byte). Login akun lama tetap kompatibel dan migrasi verifier legacy dilakukan setelah autentikasi berhasil.
-- Verifikasi kata sandi untuk kunci aplikasi menggunakan fungsi verifier asynchronous.
-- Registrasi lokal dibatalkan dengan pesan yang jelas bila Web Crypto tidak tersedia; penyimpanan akun/workspace dibersihkan jika proses simpan gagal.
-- `index.css`: baseline focus-visible, reduced-motion, safe-area utilities, ukuran form mobile, dan touch handling.
-- `README.md`: keterbatasan keamanan localStorage dan backup cloud dijelaskan secara eksplisit.
-- `AUDIT_REPORT.md`: cakupan, temuan, skor sementara dan status pengujian.
-- Validasi: 10/10 tes `t_v71`, pemeriksaan sintaks seluruh 50 file `.js/.jsx`, dan uji PBKDF2 terisolasi lulus. Build belum dapat dijalankan karena dependency Vite tidak tersedia di lingkungan audit. Tidak ada uji browser/HP.
+## Dokumen lain
+`README.md` (cara pakai & setup), `CHANGELOG.md`, `ROADMAP.md`, `PRIVACY.md`, `AI_SETUP.md`, `docs/` (SECURITY_REPORT, TEST_REPORT, AUDIT_REPORT, HANDOFF_ARCHIVE = log sesi lengkap).

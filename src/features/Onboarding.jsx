@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Wallet, Store, User, Check, ShieldCheck, ArrowLeft, Globe, CloudUpload } from 'lucide-react';
+import { Sheet } from './ui.jsx';
+import PrivacyPolicy from './PrivacyPolicy.jsx';
 
 // Alur registrasi 3 langkah:
 // 1) Tipe pencatatan  2) Nama usaha/profil + persetujuan privasi  3) Sinkron Google -> masuk aplikasi
@@ -21,10 +23,11 @@ const TXT = {
     ph_per: 'mis. Budi Santoso',
     lbl_biz: 'Nama usaha',
     lbl_per: 'Nama profil',
-    priv_title: 'Privasi & penyimpanan data',
+    priv_title: 'Privasi: data di tangan Anda',
     priv_body:
-      'Data disimpan di perangkat ini dan, jika sinkronisasi diaktifkan, di Google Drive pribadi Anda. Koneksi memakai HTTPS, tetapi data lokal dan file cadangan Drive belum dienkripsi oleh aplikasi saat tersimpan. Lindungi perangkat dan akun Google Anda.',
+      'Data Anda disimpan di perangkat ini dan di Google Drive pribadi Anda (hanya file yang dibuat aplikasi), dikirim lewat HTTPS. Tidak ada server kami yang menyimpan data Anda. Aplikasi tidak mengenkripsi data yang tersimpan, jadi lindungi perangkat dan akun Google Anda.',
     priv_check: 'Saya mengerti dan setuju',
+    priv_read: 'Baca kebijakan privasi lengkap',
     s3_title: 'Sinkron dengan Google',
     s3_sub: 'Masuk dengan akun Google agar data tercadang otomatis dan bisa dibuka di perangkat lain.',
     s3_point1: 'Cadangan otomatis ke Google Drive milik Anda',
@@ -54,10 +57,11 @@ const TXT = {
     ph_per: 'e.g. Jane Smith',
     lbl_biz: 'Business name',
     lbl_per: 'Profile name',
-    priv_title: 'Privacy & data storage',
+    priv_title: 'Privacy: your data stays with you',
     priv_body:
-      'Your data is stored on this device and, if sync is enabled, in your own Google Drive. Connections use HTTPS, but local data and Drive backup files are not encrypted by the app at rest. Protect your device and Google account.',
+      'Your data is stored on this device and in your own Google Drive (only files this app creates), sent over HTTPS. No server of ours stores your data. The app does not encrypt stored data, so protect your device and Google account.',
     priv_check: 'I understand and agree',
+    priv_read: 'Read the full privacy policy',
     s3_title: 'Sync with Google',
     s3_sub: 'Sign in with Google to back up automatically and open your data on other devices.',
     s3_point1: 'Automatic backup to your own Google Drive',
@@ -81,11 +85,12 @@ const GoogleG = () => (
   </svg>
 );
 
-const Stepper = ({ step, lang }) => (
-  <div className="flex items-center justify-center gap-2" aria-label={lang === 'en' ? `Step ${step} of 3` : `Langkah ${step} dari 3`}>
+const Stepper = ({ step }) => (
+  <div className="flex items-center justify-center gap-2" role="group" aria-label={`Langkah ${step} dari 3`}>
     {[1, 2, 3].map((n, i) => (
       <React.Fragment key={n}>
         <div
+          aria-current={n === step ? 'step' : undefined}
           className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold transition-all ${
             n === step
               ? 'bg-life-accent text-life-bg scale-110'
@@ -146,6 +151,7 @@ export default function OnboardingFlow({ lang = 'id', onToggleLang, tr, onGoogle
   const [type, setType] = useState('personal');
   const [name, setName] = useState('');
   const [agree, setAgree] = useState(false);
+  const [privOpen, setPrivOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [signinOnly, setSigninOnly] = useState(false);
@@ -173,7 +179,7 @@ export default function OnboardingFlow({ lang = 'id', onToggleLang, tr, onGoogle
   };
 
   return (
-    <div
+    <main
       className="min-h-screen bg-life-bg text-life-text flex flex-col items-center px-5"
       style={{ paddingTop: 'max(env(safe-area-inset-top), 20px)', paddingBottom: 'max(env(safe-area-inset-bottom), 20px)' }}
     >
@@ -196,7 +202,7 @@ export default function OnboardingFlow({ lang = 'id', onToggleLang, tr, onGoogle
         <p className="mt-1 text-sm text-life-muted text-center">{L.tagline}</p>
 
         <div className="mt-6">
-          <Stepper step={step} lang={lang} />
+          <Stepper step={step} />
         </div>
 
         <div className="mt-6 w-full rounded-[28px] bg-life-surface border border-life-border/40 p-5 shadow-xl">
@@ -239,7 +245,7 @@ export default function OnboardingFlow({ lang = 'id', onToggleLang, tr, onGoogle
                   placeholder={isBiz ? L.ph_biz : L.ph_per}
                   maxLength={60}
                   autoFocus
-                  className="w-full px-4 py-3 rounded-2xl bg-life-bg border border-life-border/60 text-life-text placeholder:text-life-muted/60 focus:outline-none focus:border-life-accent"
+                  className="w-full px-4 py-3 rounded-2xl bg-life-bg border border-life-border/60 text-life-text placeholder:text-life-muted focus:outline-none focus:border-life-accent"
                 />
               </div>
 
@@ -249,12 +255,15 @@ export default function OnboardingFlow({ lang = 'id', onToggleLang, tr, onGoogle
                   {L.priv_title}
                 </div>
                 <p className="text-xs text-life-muted mt-2 leading-relaxed">{L.priv_body}</p>
-                <label className="mt-3 flex items-center gap-3 cursor-pointer select-none">
+                <button type="button" onClick={() => setPrivOpen(true)} className="mt-2 text-xs font-semibold text-life-accent underline underline-offset-2 min-h-[44px]">
+                  {L.priv_read}
+                </button>
+                <label className="mt-3 flex items-center gap-3 cursor-pointer select-none rounded-lg focus-within:outline focus-within:outline-2 focus-within:outline-life-accent focus-within:outline-offset-4">
                   <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="sr-only peer" />
                   <span
                     className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-all ${
                       agree ? 'bg-life-accent border-life-accent text-life-bg' : 'border-life-border'
-                    } peer-focus-visible:ring-2 peer-focus-visible:ring-life-accent peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-life-bg`}
+                    }`}
                     aria-hidden="true"
                   >
                     {agree && <Check className="w-4 h-4" />}
@@ -298,7 +307,7 @@ export default function OnboardingFlow({ lang = 'id', onToggleLang, tr, onGoogle
                 </div>
               )}
 
-              {err && <div className="p-3 rounded-xl bg-[#D96B52]/15 border border-[#D96B52]/40 text-xs text-[#F29B87]">{err}</div>}
+              {err && <div className="p-3 rounded-xl bg-[#D96B52]/15 border border-[#D96B52]/40 text-xs text-[#F29B87]" role="alert" aria-live="assertive">{err}</div>}
 
               <button
                 type="button"
@@ -307,7 +316,7 @@ export default function OnboardingFlow({ lang = 'id', onToggleLang, tr, onGoogle
                 className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-2xl bg-white text-[#1f1f1f] text-base font-semibold disabled:opacity-60"
               >
                 <GoogleG />
-                {busy ? '…' : signinOnly ? L.google_signin : L.google}
+                {busy ? (lang === 'id' ? 'Menghubungkan…' : 'Connecting…') : signinOnly ? L.google_signin : L.google}
               </button>
 
               <button
@@ -332,6 +341,9 @@ export default function OnboardingFlow({ lang = 'id', onToggleLang, tr, onGoogle
           {L.legacy}
         </button>
       </div>
-    </div>
+      <Sheet open={privOpen} onClose={() => setPrivOpen(false)} title={lang === 'en' ? 'Privacy Policy' : 'Kebijakan Privasi'} closeLabel={lang === 'en' ? 'Close' : 'Tutup'}>
+        <PrivacyPolicy lang={lang === 'en' ? 'en' : 'id'} />
+      </Sheet>
+    </main>
   );
 }

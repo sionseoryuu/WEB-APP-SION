@@ -1,6 +1,6 @@
 # LIFE OS — Personal Life & Wealth (All-in-One)
 
-Satu aplikasi untuk semua kebutuhan: keuangan (dompet, anggaran, tabungan, investasi, langganan, utang), waktu (planner, tugas, kalender), pengembangan diri (kebiasaan, tujuan, relasi, catatan, belanja) dan laporan. Data tersimpan di perangkat; cadangan opsional ke Google Drive / Firebase.
+Satu aplikasi untuk semua kebutuhan: keuangan (dompet, anggaran, tabungan, investasi, langganan, utang), waktu (planner, tugas, kalender), pengembangan diri (kebiasaan, tujuan, relasi, catatan, belanja) dan laporan. Data tersimpan di perangkat; cadangan opsional ke Google Drive. Kebijakan privasi: `PRIVACY.md` (dibuat dari `src/features/privacyText.js` dengan `node scripts/gen-privacy.mjs`).
 
 ## Navigasi
 Bawah: **Beranda · Aktivitas · [MENU] · Dompet · Profil**. Tombol **Menu** di tengah membuka lembar berisi aksi cepat (Catat, Scan QRIS/Struk, Split Bill, Bagi Gaji, Briefing) dan semua modul.
@@ -16,11 +16,22 @@ Satu akun Google bisa punya beberapa akun terpisah: **Pribadi** dan **Bisnis** (
 Atau lokal (butuh Node 20, JDK 17, Android SDK): `npm install && npm run build && bash scripts/prepare-android.sh && cd android && ./gradlew assembleDebug`.
 
 ## Jalankan sebagai web
-`npm install && npm run dev`
+`npm install && npm run dev` (Node 20, lihat `.nvmrc`). Salin `.env.example` menjadi `.env.local` bila perlu variabel di bawah.
+
+## Perintah
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` / `build` / `preview` | Server pengembangan / build produksi / pratinjau build |
+| `npm test` | Semua uji logika (`tests/*.mjs`), ringkasan per suite |
+| `npm run gen:privacy` | Membuat ulang `PRIVACY.md` dari `src/features/privacyText.js` |
+
+## Struktur folder
+`src/` aplikasi (`App.jsx` shell + modul; `features/`, `ewallet/`, `business/`) · `tests/` uji · `scripts/` skrip bantu · `worker/` Cloudflare Worker (AI struk) · `public/` PWA (manifest, service worker, ikon) · `docs/` laporan & arsip · `.github/workflows/` CI (uji + build + Lighthouse) dan build APK.
 
 ## Opsional (variabel build)
 - `VITE_GOOGLE_CLIENT_ID` — ID klien OAuth Google untuk "Masuk dengan Google" dan sinkron ke Google Drive pengguna.
 - `VITE_AI_API` — scan struk dengan AI, lihat `AI_SETUP.md`.
+- `VITE_PRIVACY_CONTACT` — nama/kontak penyelenggara untuk halaman Kebijakan Privasi (wajib diisi sebelum rilis publik).
 Tanpa ini semuanya tetap jalan penuh secara lokal.
 
 
@@ -55,5 +66,5 @@ tertunda, versi cloud dipakai; bila ada perubahan tertunda, versi perangkat ini 
 
 
 ---
-## Status V2
-Lihat CHANGELOG.md, SECURITY_REPORT.md, TEST_REPORT.md, ROADMAP.md. V2 baru **parsial** (fondasi logika + enkripsi); UI V2 belum dikerjakan.
+## Dokumen
+`HANDOFF.md` (status & langkah berikutnya) · `CHANGELOG.md` · `ROADMAP.md` · `PRIVACY.md` · `AI_SETUP.md` · `docs/` (SECURITY_REPORT, TEST_REPORT, AUDIT_REPORT, arsip HANDOFF).

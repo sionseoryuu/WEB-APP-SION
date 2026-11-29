@@ -38,7 +38,7 @@ export function FavoritesStrip({ data, lang, maskBalances, onUse, onManage }) {
                 onClick={() => onUse(tpl)}
                 className="snap-start shrink-0 w-40 text-left rounded-2xl bg-life-surface border border-life-border/45 p-3 active:scale-95 transition-transform"
               >
-                <span className="flex items-center gap-1.5 text-life-accent"><Zap className="w-3.5 h-3.5" /><span className="text-[10px] uppercase tracking-wider">{tr('fav_one_tap')}</span></span>
+                <span className="flex items-center gap-1.5 text-life-accent"><Zap className="w-3.5 h-3.5" /><span className="text-[11px] uppercase tracking-wider">{tr('fav_one_tap')}</span></span>
                 <p className="text-sm font-semibold text-life-text truncate mt-1">{tpl.name}</p>
                 <p className="text-[11px] text-life-muted truncate">{templateSummary(tpl) || catName(tpl.category, lang)}</p>
                 <p className="text-sm font-bold text-life-text tabular-nums mt-1.5">{fmt(templateTotal(tpl), currency, maskBalances)}</p>

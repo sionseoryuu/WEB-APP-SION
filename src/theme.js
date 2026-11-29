@@ -41,22 +41,46 @@ export function contrastRatio(hexA, hexB) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+const lumOf = luminance;
+const ratioRgb = (a, b) => {
+  const [x, y] = [lumOf(a), lumOf(b)];
+  const [hi, lo] = x > y ? [x, y] : [y, x];
+  return (hi + 0.05) / (lo + 0.05);
+};
+// Geser warna fg ke arah `toward` (warna teks) sedikit demi sedikit sampai kontrasnya >= min terhadap SEMUA latar.
+// Warna yang sudah lolos tidak diubah. Bila tak tercapai, hasilnya adalah warna `toward` itu sendiri.
+export function ensureContrast(fg, bgs, toward, min = 4.5) {
+  const ok = (c) => bgs.every((b) => ratioRgb(c, b) >= min);
+  if (ok(fg)) return fg;
+  for (let t = 0.02; t <= 1.0001; t += 0.02) {
+    const c = mix(fg, toward, Math.min(t, 1));
+    if (ok(c)) return c;
+  }
+  return toward;
+}
+
 // Hitung semua warna dari tema (override opsional: surface, border, muted)
 export function deriveColors(theme) {
   const t = { ...BASE, ...theme };
   const bg = hexToRgb(t.bg);
   const text = hexToRgb(t.text);
   const accent = hexToRgb(t.accent);
+  const surface = t.surface ? hexToRgb(t.surface) : mix(bg, text, 0.06);
+  const surface2 = mix(t.surface ? hexToRgb(t.surface) : bg, text, t.surface ? 0.06 : 0.11);
+  const grounds = [bg, surface];
+  // Teks redup dan aksen (dipakai sebagai teks & latar tombol ber-teks warna latar) harus terbaca: min 4.5:1
+  const muted = ensureContrast(t.muted ? hexToRgb(t.muted) : mix(bg, text, 0.66), [...grounds, surface2], text);
+  const accentOk = ensureContrast(accent, grounds, text);
   return {
     bg,
     text,
-    accent,
-    surface: t.surface ? hexToRgb(t.surface) : mix(bg, text, 0.06),
-    surface2: mix(t.surface ? hexToRgb(t.surface) : bg, text, t.surface ? 0.06 : 0.11),
-    border: t.border ? hexToRgb(t.border) : mix(bg, accent, 0.5),
-    muted: t.muted ? hexToRgb(t.muted) : mix(bg, text, 0.66),
-    soft: mix(accent, text, 0.75),
-    accentDark: mix(accent, bg, 0.3),
+    accent: accentOk,
+    surface,
+    surface2,
+    border: t.border ? hexToRgb(t.border) : mix(bg, accentOk, 0.5),
+    muted,
+    soft: mix(accentOk, text, 0.75),
+    accentDark: mix(accentOk, bg, 0.3),
   };
 }
 

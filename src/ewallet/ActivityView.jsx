@@ -69,7 +69,7 @@ export default function ActivityView({ data, lang, maskBalances, onOpenTx, onDel
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={L('Cari transaksi, kategori, catatan…', 'Search transactions, categories, notes…')}
-          className="w-full rounded-2xl bg-life-surface border border-life-border/50 pl-10 pr-3 py-3 text-sm text-life-text placeholder:text-life-muted/70 outline-none focus:border-life-accent"
+          className="w-full rounded-2xl bg-life-surface border border-life-border/50 pl-10 pr-3 py-3 text-sm text-life-text placeholder:text-life-muted outline-none focus:border-life-accent"
         />
       </div>
 

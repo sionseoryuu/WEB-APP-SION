@@ -1,8 +1,9 @@
 // Komponen dasar kecil untuk fitur-fitur baru (selaras dengan tema life-*).
-import React from 'react';
+import React, { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ChevronLeft } from 'lucide-react';
 import { makeTr } from './i18n.js';
+import { useDialogBehavior } from './useDialogBehavior.js';
 
 export const useTr = (lang) => React.useMemo(() => makeTr(lang), [lang]);
 
@@ -55,18 +56,25 @@ export const SelectField = ({ label, hint, children, ...p }) => (
 
 export const Sheet = ({ open, onClose, title, subtitle, children, closeLabel, wide }) => {
   if (!open) return null;
+  return <SheetInner onClose={onClose} title={title} subtitle={subtitle} closeLabel={closeLabel} wide={wide}>{children}</SheetInner>;
+};
+
+const SheetInner = ({ onClose, title, subtitle, children, closeLabel, wide }) => {
+  const ref = useRef(null);
+  const titleId = useId();
+  useDialogBehavior({ open: true, onClose, ref });
   // Portal ke <body>: induk beranimasi (transform) akan membuat `fixed` salah posisi
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div ref={ref} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div
         className={`w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'} rounded-t-3xl sm:rounded-2xl bg-life-surface border border-life-border/70 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col life-motion-enter`}
       >
         <div className="flex items-start justify-between p-4 sm:p-5 border-b border-life-border/40 bg-life-bg/50">
           <div className="min-w-0 pr-2">
-            <h3 className="text-base sm:text-lg font-semibold text-life-text truncate">{title}</h3>
+            <h3 id={titleId} className="text-base sm:text-lg font-semibold text-life-text truncate">{title}</h3>
             {subtitle && <p className="text-xs text-life-muted mt-0.5">{subtitle}</p>}
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl text-life-muted hover:text-life-text shrink-0" aria-label={closeLabel}>
+          <button onClick={onClose} className="p-2 rounded-xl text-life-muted hover:text-life-text shrink-0" aria-label={closeLabel || 'Close'}>
             <X className="w-5 h-5" />
           </button>
         </div>

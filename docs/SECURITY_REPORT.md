@@ -25,3 +25,10 @@ Tidak ada klaim keamanan sempurna. Penilaian berdasarkan pembacaan source + uji 
 
 ## Catatan
 Pemisahan workspace via key LocalStorage bukan batas keamanan. Secret API tidak boleh di `VITE_*`.
+
+## Pembaruan v10–v12
+- **Dialog sebelumnya salah sasaran:** `askConfirm` lokal di `LifeOsWorkspace` menimpa impor dialog → konfirmasi restore/impor dan dialog konflik Drive memanggil fungsi yang salah. Diperbaiki (alias `askDialog`), dijaga `t_shadow`.
+- **Konflik Drive:** cadangan manual, otomatis, dan sinkron kini membandingkan waktu ubah cloud; tidak menimpa diam-diam. Menimpa = pilihan eksplisit + konfirmasi; versi Drive disimpan lokal dulu (jalur sinkron). Unggahan diantrekan; file ganda antar perangkat diselesaikan setelah kejadian.
+- **Privasi:** teks Onboarding yang mengklaim "terenkripsi" dikoreksi; kebijakan privasi akurat (`PRIVACY.md`), klaim dicocokkan dengan kode.
+- **Aksesibilitas:** kontras AA dipaksa untuk teks redup & aksen pada semua tema.
+- **Tetap terbuka:** tanpa CSP; Drive & localStorage tidak dienkripsi aplikasi; login Google sisi-klien; belum ada UI pemulihan salinan `prerestore`/`predrive` (tersimpan di localStorage, tak terenkripsi).

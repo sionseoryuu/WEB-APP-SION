@@ -28,5 +28,52 @@ Dasar: `life-os-audited.zip` (superset dari `life-os-allinone_8.zip`; perbedaan 
 ### Tidak diubah
 Skema data, key LocalStorage lama, Drive sync/backup otomatis (tetap plaintext). Tidak ada migrasi → data lama aman.
 
+### Langkah 5 — Dialog passphrase & konfirmasi (28 Nov 2026)
+- `src/features/dialog.jsx` (`askPassphrase`, `askConfirm`, `DialogHost` di `main.jsx`): menggantikan `window.prompt/confirm` di ekspor, impor/restore, dan restore Drive. Passphrase kini tersamar (ada tombol tampilkan), ekspor meminta konfirmasi ulang passphrase (min. 8 karakter). Audit: tidak ada `innerHTML`/`dangerouslySetInnerHTML`/`eval` di `src`. Temuan: `App.jsx` memuat `lenis` dari `esm.sh` saat runtime (dependensi pihak ketiga di luar bundel).
+- `lenis` kini dependensi npm (`package.json`, versi 1.1.20) dan dimuat via `import('lenis')`, bukan dari `esm.sh`; jalur cadangan scroll native tetap ada bila gagal.
+- Verifikasi: bundling esbuild OK, 27 uji lulus. Dialog BELUM dicoba di browser.
+
+### Langkah 6 — Label periode & service worker (29 Nov 2026)
+- Label bulan yang tertulis tetap ("November 2026 inflows", "Pengeluaran November per Kategori", "Ringkasan Kas November", "Paid/Lunas (Nov)") kini mengikuti bulan berjalan lewat placeholder `{month}`/`{monthYear}`/`{mon}` di `t()`. Teks `today_banner_date` yang tak terpakai dihapus.
+- `public/sw.js`: hanya aset statis (script/style/image/font) yang di-cache; GET dinamis tidak. Tes regresi `tests/t_sw.mjs` (3 uji) ditambahkan ke CI.
+- Catatan: zip handoff tidak memuat patch SW sebelumnya, jadi ditulis ulang di sini.
+
+### Langkah 7 — Penyatuan perilaku dialog (Tahap A, 29 Nov 2026)
+- Baru: `features/dialogLogic.js` (murni: `wrapFocus`, `createStack`, `createScrollLock`) dan `features/useDialogBehavior.js` (hook). Seragam untuk semua dialog: Escape menutup hanya dialog teratas, Tab terkurung (focus trap), scroll latar terkunci (aman untuk dialog bertumpuk), fokus awal masuk ke dialog dan dikembalikan ke pemicu saat ditutup.
+- Dipakai oleh: `Sheet` (`ui.jsx`, kini juga `aria-labelledby`), `MenuSheet` (`ewallet/parts.jsx`), `WorkspaceSheet`, `SearchModal` (listener Escape lama dihapus), `dialog.jsx`. Tombol latar "Tutup" kini `tabIndex=-1` + `aria-hidden` (tidak mengganggu urutan Tab; tombol X tetap ada).
+- `Modal` di `App.jsx` (dipakai 23 form/dialog, sebelumnya tanpa `role=dialog`, Escape, focus trap) kini memakai hook yang sama + `aria-labelledby`; `ConfirmDialog` ikut karena dibangun di atas `Modal`.
+- Sengaja tidak disentuh: `LockScreen` dan penutup privasi (`fixed inset-0 z-[99]`) di `App.jsx` — bukan dialog yang boleh ditutup.
+- Tes: `tests/t_dialog.mjs` (16 uji) + masuk CI. Bundling esbuild OK. Perilaku di browser (fokus, Escape, scroll lock di iOS) BELUM diuji.
+
+### Langkah 8 — Audit login Google & sinkron Drive (Tahap B, 29 Nov 2026)
+Temuan yang diperbaiki:
+- **Data hilang di multi-perangkat (utama):** sinkron adalah "tulis ulang seluruh file" tanpa cek versi; perangkat yang mengirim belakangan menimpa perubahan perangkat lain. Kini `backupToDrive(..., { expectModified })` menolak dengan `drive_conflict` bila file Drive lebih baru dari yang diketahui perangkat; `cloudPush` lalu berhenti (status "Ada versi lebih baru di Drive"), memuat versi Drive, dan menawarkan pilihan lewat dialog: "Muat dari Drive" (data perangkat ini disimpan dulu ke `lifeos:prerestore:<key>`; bila gagal menyimpan, tidak mengganti apa pun) atau "Nanti" (Drive tidak ditimpa). `getSeen()` (`lifeos:drive_seen:<ws>`) mencatat waktu cloud terakhir dari unggah/unduh APA PUN, termasuk Cadangan manual, agar tidak ada konflik palsu.
+- **Tanpa batas waktu / retry:** `api()` kini punya timeout 30 dtk (AbortController) dan retry (600 ms, 1,8 dtk) untuk GET/PATCH/DELETE pada 429/5xx/jaringan putus. POST (buat file) TIDAK diulang agar tidak membuat file ganda.
+- **Galat jaringan salah dikira galat izin:** timeout kini `drive_network_timeout`/`drive_network` (bukan `drive_timeout` yang memicu "perlu masuk ulang").
+- **Kueri Drive:** id ruang kerja divalidasi (`/^[A-Za-z0-9]+$/`, selain itu `drive_bad_ws`) sebelum masuk ke kueri `name='...'`.
+- Tes: `tests/t_drive.mjs` (11 uji, fetch palsu) + masuk CI. Bundling OK.
+Temuan yang BELUM diperbaiki (lihat HANDOFF "Keamanan & batas"): cadangan Drive tidak terenkripsi; token akses 1 jam di `localStorage`; "login Google" hanya identitas sisi-klien, bukan autentikasi server; race find-then-create bisa membuat file ganda; `autoBackup.js` (alur lama) belum memakai `expectModified`; tidak ada pembersihan versi lama di Drive.
+
+### Langkah 9 — Sisa Tahap B (29 Nov 2026)
+- **Perbaikan bug:** `askConfirm` lokal di `LifeOsWorkspace` menimpa impor dari `dialog.jsx`; konfirmasi restore/impor JSON dan dialog konflik Drive memanggil fungsi yang salah. Kini lewat alias `askDialog`; `tests/t_shadow.mjs` menjaga regresi.
+- Cadangan otomatis (`autoBackup.js`) dan cadangan manual (`DriveBackup.jsx`) memeriksa konflik (`expectModified`/`strict`); konflik = tidak menimpa, status `conflict`, banner + tombol "Timpa Drive" dengan konfirmasi.
+- `driveSync.js`: antrean unggahan per ruang kerja, deteksi & penyelesaian file ganda setelah POST (yang paling awal dibuat dipertahankan), opsi `strict` dan `force`.
+- Dialog konflik sinkron kini 3 pilihan: Muat dari Drive / Pakai perangkat ini (versi Drive disimpan dulu di `lifeos:predrive:<key>`) / Nanti. `askConfirm` di `dialog.jsx` mendukung `altLabel` (mengembalikan `'alt'`).
+- Tes: `t_drive` 16, `t_autobackup` 7, `t_shadow` 4 (masuk CI). Bundling OK. Belum diuji di browser/perangkat nyata.
+
+### Langkah 10 — Kebijakan privasi (Tahap C, 29 Nov 2026)
+- `privacyText.js` (ID+EN, sumber tunggal) → `PRIVACY.md` (`scripts/gen-privacy.mjs`) + `PrivacyPolicy.jsx` (halaman Profil, Sheet di Onboarding).
+- Koreksi: Onboarding ID tidak lagi berjudul "terenkripsi"; teks kini menyatakan data tersimpan tidak dienkripsi aplikasi. README: Firebase dihapus.
+- `tests/t_privacy.mjs` (19 uji, CI): klaim dicocokkan dengan kode. Bloker rilis (kontak penyelenggara, tinjauan hukum/UU PDP, verifikasi CDN OCR) di HANDOFF. Belum diuji di browser.
+
+### Langkah 11 — Target skor 90 yang terukur (29 Nov 2026)
+- `theme.js`: `ensureContrast` memaksa kontras ≥ 4,5:1 untuk teks redup & aksen (tema Terang sebelumnya gagal; tema lolos tidak berubah). 37 teks 9–10px → 11px; 16 teks redup transparan → penuh. `<main>` di Onboarding, `<nav aria-label>`, meta deskripsi, `<noscript>`.
+- Lighthouse CI (`lighthouserc.json`, job `lighthouse`, ringkasan di Summary): aksesibilitas ≥ 90 wajib; lainnya peringatan. `tests/t_a11y.mjs` (15 uji). Skor nyata belum pernah dijalankan; performa kemungkinan < 90 (bundel besar).
+
+### Langkah 12 — Perapian proyek (29 Nov 2026)
+- `docs/`: AUDIT/SECURITY/TEST_REPORT dipindah (TEST_REPORT ditulis ulang, SECURITY_REPORT diberi pembaruan v10–v12); log sesi lama HANDOFF diarsipkan apa adanya ke `docs/HANDOFF_ARCHIVE.md`; `HANDOFF.md` dan `ROADMAP.md` ditulis ulang ringkas dan terkini.
+- `npm test` (`scripts/run-tests.mjs`, ringkasan per suite; CI memakainya), `.env.example`, `.nvmrc` (20), `engines`, `.gitignore` dirapikan, README (perintah, struktur folder, variabel, dokumen).
+- Tidak ada kode yang dihapus: tidak ada file sumber yatim (`migrations.js` dipakai uji).
+
 ## Belum dikerjakan
 Lihat ROADMAP.md.

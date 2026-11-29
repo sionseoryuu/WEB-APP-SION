@@ -8,7 +8,22 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm install
-      - run: node tests/t_v71.mjs
-      - run: node tests/t_v2.mjs
-      - run: node tests/t_accounting.mjs
+      - run: npm test
       - run: npm run build
+  # Lighthouse terpisah agar hasil uji logika tidak tertutup. Aksesibilitas < 90 = gagal; kategori lain = peringatan.
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install
+      - run: npm run build
+      - run: npx --yes @lhci/cli@0.14.0 autorun
+      - if: always()
+        run: node scripts/lh-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: .lighthouseci

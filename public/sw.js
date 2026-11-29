@@ -1,4 +1,5 @@
-// Service worker sederhana: cache-first untuk aset statis, network-first untuk halaman.
+// Service worker sederhana: cache-first untuk aset statis (script/style/image/font),
+// network-first untuk halaman. Permintaan dinamis tidak di-cache.
 const CACHE = 'life-os-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -9,7 +10,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('life-os-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -26,6 +27,11 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
+
+  // Hanya aset statis yang di-cache. Permintaan dinamis (fetch/XHR, JSON, dll.)
+  // dibiarkan lewat jaringan agar tidak tersimpan di cache statis.
+  const STATIC = ['script', 'style', 'image', 'font'];
+  if (!STATIC.includes(req.destination)) return;
 
   e.respondWith(
     caches.match(req).then((hit) =>

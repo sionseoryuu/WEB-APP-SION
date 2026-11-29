@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import ThemeSettings from '../ThemeSettings.jsx';
 import DriveBackup from '../DriveBackup.jsx';
+import PrivacyPolicy from '../features/PrivacyPolicy.jsx';
 import { Avatar, Switch } from './parts.jsx';
 import { catName, fmt, resizeImageToDataUrl } from './helpers.js';
 
@@ -174,7 +175,7 @@ function CategoryPage({ data, derived, lang, onAddCategory, onDeleteCategory, on
                 <span className="block text-sm text-life-text truncate">{catName(c, lang)}</span>
                 <span className="block text-[11px] text-life-muted">{count(c)} {L('transaksi', 'transactions')}{kind === 'expense' && spent[c] ? ` • ${fmt(spent[c], currency)} ${L('bulan ini', 'this month')}` : ''}</span>
               </span>
-              <Lock className="w-3.5 h-3.5 text-life-muted/60" />
+              <Lock className="w-3.5 h-3.5 text-life-muted" />
             </div>
           ))}
         </Group>
@@ -229,6 +230,15 @@ function ThemePage({ lang, onBack }) {
   );
 }
 
+function PrivacyPage({ lang, onBack }) {
+  return (
+    <div>
+      <SubHeader title={lang === 'id' ? 'Kebijakan Privasi' : 'Privacy Policy'} onBack={onBack} lang={lang} />
+      <PrivacyPolicy lang={lang} />
+    </div>
+  );
+}
+
 // ---------- halaman utama profil ----------
 export default function ProfileView(props) {
   const {
@@ -277,6 +287,7 @@ export default function ProfileView(props) {
   if (page === 'layout') return shell(<LayoutPage data={data} lang={lang} onUpdateProfile={onUpdateProfile} onBack={back} />);
   if (page === 'backup') return shell(<BackupPage data={data} lang={lang} onImportJson={onImportJson} onBack={back} />);
   if (page === 'theme') return shell(<ThemePage lang={lang} onBack={back} />);
+  if (page === 'privacy') return shell(<PrivacyPage lang={lang} onBack={back} />);
 
   const customCount = (data.customExpenseCategories || []).length + (data.customIncomeCategories || []).length;
 
@@ -300,7 +311,7 @@ export default function ProfileView(props) {
         </div>
         <h1 className="text-lg font-bold text-life-text mt-3 break-words">{profile.name}</h1>
         <p className="text-xs text-life-muted">{profile.role || 'Personal Life OS'}</p>
-        {currentUser?.email && <p className="text-[11px] text-life-muted/80 mt-0.5 truncate">{currentUser.email}</p>}
+        {currentUser?.email && <p className="text-[11px] text-life-muted mt-0.5 truncate">{currentUser.email}</p>}
         <span className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full bg-life-accent/15 text-life-accent text-[11px] font-semibold">
           <BadgeCheck className="w-3.5 h-3.5" /> LIFE OS
         </span>
@@ -315,7 +326,7 @@ export default function ProfileView(props) {
           ].map(([v, label]) => (
             <div key={label} className="rounded-2xl bg-life-bg/70 border border-life-border/35 py-2.5">
               <p className="text-base font-bold text-life-text tabular-nums">{v}</p>
-              <p className="text-[10px] text-life-muted">{label}</p>
+              <p className="text-[11px] text-life-muted">{label}</p>
             </div>
           ))}
         </div>
@@ -353,6 +364,7 @@ export default function ProfileView(props) {
 
       <Group title={L('Data & Cadangan', 'Data & Backup')}>
         <Row icon={CloudUpload} label={L('Cadangan Google Drive', 'Google Drive backup')} onClick={() => setPage('backup')} />
+        <Row icon={FileText} label={L('Kebijakan privasi', 'Privacy policy')} hint={L('Data apa dicatat dan ke mana perginya', 'What is recorded and where it goes')} onClick={() => setPage('privacy')} />
         <Row icon={FileText} label={L('Ekspor laporan bulanan', 'Export monthly report')} hint={L('PDF, Excel, atau CSV', 'PDF, Excel or CSV')} onClick={onExportReport} />
         <Row icon={Download} label={L('Ekspor data (JSON)', 'Export data (JSON)')} onClick={onExportJson} />
         <Row icon={FileSpreadsheet} label={L('Ekspor transaksi (CSV)', 'Export transactions (CSV)')} onClick={onExportCsv} />

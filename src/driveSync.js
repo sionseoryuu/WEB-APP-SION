@@ -8,7 +8,14 @@ const SCOPE = 'https://www.googleapis.com/auth/drive.file openid email profile';
 const FILE_NAME = 'life-os-backup.json';
 // Ruang kerja ganda: 'main' = life-os-backup.json, lainnya = life-os-backup-<id>.json
 const MAIN = 'main';
-const fileNameFor = (id) => (!id || id === MAIN ? FILE_NAME : `life-os-backup-${id}.json`);
+const fileNameFor = (id) => {
+  if (!id || id === MAIN) return FILE_NAME;
+  // id ruang kerja ikut masuk ke kueri Drive: hanya huruf/angka yang diizinkan
+  if (!/^[A-Za-z0-9]+$/.test(String(id))) throw new Error('drive_bad_ws');
+  return `life-os-backup-${id}.json`;
+};
+// fileNameFor sudah menjamin nama hanya berisi huruf/angka/tanda hubung/titik, jadi aman dimasukkan ke kueri
+const nameQuery = (wsId) => encodeURIComponent(`name='${fileNameFor(wsId)}' and trashed=false`);
 const FILE_RE = /^life-os-backup(?:-([A-Za-z0-9]+))?\.json$/;
 let activeWs = MAIN;
 // Dipakai oleh fitur yang tidak membawa id sendiri (cadangan otomatis, tombol Cadangkan)
@@ -16,6 +23,23 @@ export const setActiveWs = (id) => {
   activeWs = id || MAIN;
 };
 const TOKEN_KEY = 'lifeos:drive_token';
+// Waktu ubah cloud terakhir yang diketahui perangkat ini (dari unggah/unduh APA PUN, termasuk cadangan manual),
+// dipakai untuk mendeteksi bahwa perangkat lain menulis lebih baru.
+const SEEN_PREFIX = 'lifeos:drive_seen:';
+export const getSeen = (wsId = activeWs) => {
+  try {
+    return localStorage.getItem(SEEN_PREFIX + (wsId || MAIN)) || '';
+  } catch {
+    return '';
+  }
+};
+const setSeen = (wsId, t) => {
+  try {
+    if (t) localStorage.setItem(SEEN_PREFIX + (wsId || MAIN), t);
+  } catch {
+    /* abaikan */
+  }
+};
 const LINKED_KEY = 'lifeos:drive_linked';
 
 // Penanda bahwa pengguna pernah menautkan Drive di perangkat ini (dipakai cadangan otomatis)
@@ -88,22 +112,54 @@ export async function getToken(interactive = true) {
   });
 }
 
+// Dapat diganti saat pengujian
+export const net = {
+  fetch: (...a) => fetch(...a),
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+  timeoutMs: 30000,
+};
+const RETRY_DELAYS = [600, 1800];
+const IDEMPOTENT = new Set(['GET', 'PATCH', 'DELETE']);
+
 async function api(token, url, init = {}) {
-  const res = await fetch(url, { ...init, headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) } });
-  if (res.status === 401) {
+  const method = (init.method || 'GET').toUpperCase();
+  const maxTry = IDEMPOTENT.has(method) ? RETRY_DELAYS.length + 1 : 1;
+  for (let attempt = 0; attempt < maxTry; attempt += 1) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), net.timeoutMs) : null;
+    let res;
     try {
-      localStorage.removeItem(TOKEN_KEY);
-    } catch {
-      /* abaikan */
+      res = await net.fetch(url, { ...init, signal: ctrl?.signal, headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) } });
+    } catch (e) {
+      // Jaringan putus/lambat: ulangi untuk permintaan aman, lalu lapor sebagai galat jaringan (bukan galat izin)
+      if (attempt + 1 < maxTry) {
+        await net.sleep(RETRY_DELAYS[attempt]);
+        continue;
+      }
+      throw new Error(e?.name === 'AbortError' ? 'drive_network_timeout' : 'drive_network');
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    throw new Error('drive_expired');
+    if (res.status === 401) {
+      try {
+        localStorage.removeItem(TOKEN_KEY);
+      } catch {
+        /* abaikan */
+      }
+      throw new Error('drive_expired');
+    }
+    if ((res.status === 429 || res.status >= 500) && attempt + 1 < maxTry) {
+      await net.sleep(RETRY_DELAYS[attempt]);
+      continue;
+    }
+    if (!res.ok) throw new Error(`drive_http_${res.status}`);
+    return res;
   }
-  if (!res.ok) throw new Error(`drive_http_${res.status}`);
-  return res;
+  throw new Error('drive_network');
 }
 
 async function findFile(token, wsId = activeWs) {
-  const q = encodeURIComponent(`name='${fileNameFor(wsId)}' and trashed=false`);
+  const q = nameQuery(wsId);
   const res = await api(token, `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,modifiedTime)&orderBy=modifiedTime desc`);
   const json = await res.json();
   return json.files?.[0] || null;
@@ -145,32 +201,88 @@ export async function loadCloud(interactive = false, wsId = activeWs) {
   const file = await findFile(token, wsId);
   if (!file) return null;
   const res = await api(token, `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
-  return { data: await res.json(), modifiedTime: file.modifiedTime };
+  const data = await res.json();
+  setSeen(wsId, file.modifiedTime);
+  return { data, modifiedTime: file.modifiedTime };
 }
 
-export async function backupToDrive(data, { interactive = true, wsId = activeWs } = {}) {
-  const token = await getToken(interactive);
-  const body = JSON.stringify(data);
-  const existing = await findFile(token, wsId);
-  if (existing) {
-    const up = await api(token, `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=media&fields=modifiedTime`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-    }).then((r) => r.json().catch(() => ({})));
-    return up.modifiedTime || new Date().toISOString();
+// Antrean per ruang kerja: dua unggahan dalam satu tab tidak boleh berjalan bersamaan,
+// kalau tidak keduanya bisa melihat "file belum ada" lalu sama-sama membuatnya (file ganda).
+const queues = new Map();
+function withLock(wsId, fn) {
+  const key = wsId || MAIN;
+  const prev = queues.get(key) || Promise.resolve();
+  const run = prev.then(fn, fn);
+  const tail = run.catch(() => {});
+  queues.set(key, tail);
+  tail.then(() => {
+    if (queues.get(key) === tail) queues.delete(key);
+  });
+  return run;
+}
+
+// Setelah membuat file baru: bila ada salinan lain bernama sama (perangkat lain membuat di saat yang sama),
+// yang dibuat lebih dulu (createdTime, lalu id) dipertahankan. Bila salinan kita yang kalah, kita hapus
+// salinan kita sendiri dan melapor 'drive_conflict' agar pengguna memilih -- tidak ada data yang ditimpa diam-diam.
+async function settleDuplicates(token, wsId, ownId) {
+  if (!ownId) return false;
+  let files = [];
+  try {
+    const res = await api(token, `https://www.googleapis.com/drive/v3/files?q=${nameQuery(wsId)}&fields=files(id,createdTime)`);
+    files = (await res.json()).files || [];
+  } catch (e) {
+    if (/drive_expired/.test(String(e?.message))) throw e;
+    return false; // pengecekan gagal: unggahan sendiri tetap sah
   }
-  const boundary = 'lifeos' + Math.random().toString(36).slice(2);
-  const meta = JSON.stringify({ name: fileNameFor(wsId), mimeType: 'application/json' });
-  const multipart =
-    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n` +
-    `--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
-  const created = await api(token, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=modifiedTime', {
-    method: 'POST',
-    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
-    body: multipart,
-  }).then((r) => r.json().catch(() => ({})));
-  return created.modifiedTime || new Date().toISOString();
+  if (files.length < 2) return false;
+  files.sort((a, b) => String(a.createdTime).localeCompare(String(b.createdTime)) || String(a.id).localeCompare(String(b.id)));
+  if (files[0].id === ownId) return false;
+  try {
+    await api(token, `https://www.googleapis.com/drive/v3/files/${ownId}`, { method: 'DELETE' });
+  } catch {
+    /* gagal menghapus salinan sendiri: tetap laporkan konflik */
+  }
+  return true;
+}
+
+// expectModified: waktu ubah cloud yang terakhir diketahui perangkat ini. Bila file di Drive lebih baru
+// (ditulis perangkat lain), unggahan dibatalkan dengan galat 'drive_conflict' agar tidak menimpa diam-diam.
+// strict: file sudah ada di Drive padahal perangkat ini belum pernah melihatnya (expectModified kosong) juga dianggap konflik.
+// force: pengguna sudah memilih menimpa Drive dengan versi perangkat ini -- lewati pemeriksaan konflik.
+export function backupToDrive(data, { interactive = true, wsId = activeWs, expectModified = '', strict = false, force = false } = {}) {
+  return withLock(wsId, async () => {
+    const token = await getToken(interactive);
+    const body = JSON.stringify(data);
+    const existing = await findFile(token, wsId);
+    if (existing) {
+      if (!force) {
+        if (expectModified && new Date(existing.modifiedTime) > new Date(expectModified)) throw new Error('drive_conflict');
+        if (!expectModified && strict) throw new Error('drive_conflict');
+      }
+      const up = await api(token, `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=media&fields=modifiedTime`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      }).then((r) => r.json().catch(() => ({})));
+      const t = up.modifiedTime || new Date().toISOString();
+      setSeen(wsId, t);
+      return t;
+    }
+    const boundary = 'lifeos' + Math.random().toString(36).slice(2);
+    const meta = JSON.stringify({ name: fileNameFor(wsId), mimeType: 'application/json' });
+    const multipart =
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n` +
+      `--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
+    const created = await api(token, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime', {
+      method: 'POST',
+      headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+      body: multipart,
+    }).then((r) => r.json().catch(() => ({})));
+    if (await settleDuplicates(token, wsId, created.id)) throw new Error('drive_conflict');
+    const t = created.modifiedTime || new Date().toISOString();
+    setSeen(wsId, t);
+    return t;
+  });
 }
 
 export async function restoreFromDrive(wsId = activeWs) {
@@ -178,7 +290,9 @@ export async function restoreFromDrive(wsId = activeWs) {
   const file = await findFile(token, wsId);
   if (!file) return null;
   const res = await api(token, `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
-  return { data: await res.json(), modifiedTime: file.modifiedTime };
+  const data = await res.json();
+  setSeen(wsId, file.modifiedTime);
+  return { data, modifiedTime: file.modifiedTime };
 }
 
 // Semua ruang kerja milik pengguna di Drive: [{ id, data, modifiedTime }]
@@ -215,7 +329,7 @@ export async function listCloudWorkspaces(interactive = false) {
 // Hapus file Drive satu akun (semua salinan bernama sama). Scope drive.file cukup: file dibuat oleh aplikasi ini.
 export async function deleteCloudWorkspace(wsId, interactive = true) {
   const token = await getToken(interactive);
-  const q = encodeURIComponent(`name='${fileNameFor(wsId)}' and trashed=false`);
+  const q = nameQuery(wsId);
   const res = await api(token, `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`);
   const files = (await res.json()).files || [];
   for (const f of files) {

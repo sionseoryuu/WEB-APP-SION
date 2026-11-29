@@ -171,7 +171,7 @@ export default function BizReports({ data, notify, lang, maskBalances }) {
               {tb.balanced ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />} {tb.balanced ? L('Seimbang', 'Balanced') : L('Tidak seimbang', 'Unbalanced')}
             </span>
           </div>
-          <div className="grid grid-cols-[1fr_88px_88px] gap-2 text-[10px] uppercase tracking-wider text-life-muted pb-1 border-b border-life-border/40">
+          <div className="grid grid-cols-[1fr_88px_88px] gap-2 text-[11px] uppercase tracking-wider text-life-muted pb-1 border-b border-life-border/40">
             <span>{L('Akun', 'Account')}</span><span className="text-right">Debit</span><span className="text-right">{L('Kredit', 'Credit')}</span>
           </div>
           {tb.rows.length === 0 && <p className="text-xs text-life-muted py-3">{L('Belum ada transaksi.', 'No entries yet.')}</p>}

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useId, useRef } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, QrCode, Home, History, Wallet, User, LayoutGrid, X, Plus, ScanLine, Split, Banknote, Send, Search, FileText, CalendarRange, ShoppingCart } from 'lucide-react';
 import { fmt, catName, isQrisTx } from './helpers.js';
 import { SERVICE_GROUPS, BIZ_GROUP } from './services.js';
+import { useDialogBehavior } from '../features/useDialogBehavior.js';
 
 export const Avatar = ({ profile, size = 44, className = '' }) => {
   const initials = String(profile?.name || '?')
@@ -98,6 +99,7 @@ export const BottomNav = ({ active, onNavigate, onMenu, menuOpen, lang, bizMode 
   ];
   return (
     <nav
+      aria-label={id ? 'Navigasi utama' : 'Main navigation'}
       className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-life-surface/95 backdrop-blur-xl border-t border-life-border/50"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
@@ -106,18 +108,16 @@ export const BottomNav = ({ active, onNavigate, onMenu, menuOpen, lang, bizMode 
           it ? (
             <button
               key={it.id}
-              type="button"
               onClick={() => onNavigate(it.id)}
+              className={`flex flex-col items-center justify-center py-1.5 rounded-xl ${active === it.id ? 'text-life-accent' : 'text-life-muted'}`}
               aria-current={active === it.id ? 'page' : undefined}
-              className={`min-h-12 flex flex-col items-center justify-center py-1.5 rounded-xl ${active === it.id ? 'text-life-accent' : 'text-life-muted'}`}
             >
               <it.icon className="w-5 h-5" strokeWidth={active === it.id ? 2.4 : 1.8} />
-              <span className="text-[10px] font-medium mt-1">{it.label}</span>
+              <span className="text-[11px] font-medium mt-1">{it.label}</span>
             </button>
           ) : (
             <div key="menu" className="flex flex-col items-center">
               <button
-                type="button"
                 onClick={onMenu}
                 aria-label={id ? 'Buka menu' : 'Open menu'}
                 aria-expanded={!!menuOpen}
@@ -125,7 +125,7 @@ export const BottomNav = ({ active, onNavigate, onMenu, menuOpen, lang, bizMode 
               >
                 <LayoutGrid className="w-7 h-7" />
               </button>
-              <span className="text-[10px] font-bold mt-1 text-life-accent tracking-wide">MENU</span>
+              <span className="text-[11px] font-bold mt-1 text-life-accent tracking-wide">MENU</span>
             </div>
           )
         )}
@@ -136,6 +136,9 @@ export const BottomNav = ({ active, onNavigate, onMenu, menuOpen, lang, bizMode 
 
 // Lembar menu (bottom sheet): aksi cepat + semua modul aplikasi
 export const MenuSheet = ({ open, onClose, onNavigate, actions, lang, bizMode = false, currentWs, onOpenSwitcher }) => {
+  const dlgRef = useRef(null);
+  const titleId = useId();
+  useDialogBehavior({ open, onClose, ref: dlgRef });
   if (!open) return null;
   const L = (a, b) => (lang === 'id' ? a : b);
   const personalQuick = [
@@ -162,16 +165,16 @@ export const MenuSheet = ({ open, onClose, onNavigate, actions, lang, bizMode = 
   const groups = bizMode ? [BIZ_GROUP, ...SERVICE_GROUPS] : SERVICE_GROUPS;
   const go = (fn) => () => { onClose(); fn(); };
   return (
-    <div className="fixed inset-0 z-40 flex items-end lg:items-center lg:justify-center" role="dialog" aria-modal="true" aria-labelledby="lifeos-menu-title">
-      <button type="button" aria-label={L('Tutup', 'Close')} className="absolute inset-0 bg-black/60" onClick={onClose} />
+    <div ref={dlgRef} className="fixed inset-0 z-40 flex items-end lg:items-center lg:justify-center" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <button tabIndex={-1} aria-hidden="true" aria-label={L('Tutup', 'Close')} className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div
         className="relative w-full lg:max-w-lg max-h-[85vh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-life-surface border-t border-life-border/60 px-4 pt-3 pb-6 life-motion-enter"
         style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
       >
         <div className="flex items-center justify-between mb-3">
           <div className="mx-auto w-10 h-1 rounded-full bg-life-border absolute left-1/2 -translate-x-1/2 top-2" />
-          <h2 id="lifeos-menu-title" className="text-base font-bold text-life-text pt-2">{L('Semua Menu', 'All Menu')}</h2>
-          <button type="button" onClick={onClose} className="p-2 rounded-xl bg-life-bg text-life-muted" aria-label={L('Tutup', 'Close')}>
+          <h2 id={titleId} className="text-base font-bold text-life-text pt-2">{L('Semua Menu', 'All Menu')}</h2>
+          <button onClick={onClose} className="p-2 rounded-xl bg-life-bg text-life-muted" aria-label={L('Tutup', 'Close')}>
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -185,21 +188,21 @@ export const MenuSheet = ({ open, onClose, onNavigate, actions, lang, bizMode = 
             </span>
           </button>
         )}
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-life-muted/75 mb-2">{L('Aksi Cepat', 'Quick Actions')}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-life-muted mb-2">{L('Aksi Cepat', 'Quick Actions')}</p>
         <div className="grid grid-cols-4 gap-2 mb-5">
           {quick.map((q) => (
             <button key={q.label} onClick={go(q.run)} className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform">
               <span className="w-12 h-12 rounded-2xl bg-life-accent/15 border border-life-accent/40 text-life-accent flex items-center justify-center">
                 <q.icon className="w-5 h-5" />
               </span>
-              <span className="text-[10px] text-center leading-tight text-life-soft">{q.label}</span>
+              <span className="text-[11px] text-center leading-tight text-life-soft">{q.label}</span>
             </button>
           ))}
         </div>
 
         {groups.map((g) => (
           <div key={g.id} className="mb-4">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-life-muted/75 mb-2">{g.label[lang === 'id' ? 'id' : 'en']}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-life-muted mb-2">{g.label[lang === 'id' ? 'id' : 'en']}</p>
             <div className="grid grid-cols-4 gap-2">
               {g.items.map((s) => (
                 <button
@@ -210,7 +213,7 @@ export const MenuSheet = ({ open, onClose, onNavigate, actions, lang, bizMode = 
                   <span className="w-11 h-11 rounded-2xl bg-life-bg border border-life-border/50 text-life-accent flex items-center justify-center">
                     <s.icon className="w-5 h-5" />
                   </span>
-                  <span className="text-[10px] text-center leading-tight text-life-soft">{s.label[lang === 'id' ? 'id' : 'en']}</span>
+                  <span className="text-[11px] text-center leading-tight text-life-soft">{s.label[lang === 'id' ? 'id' : 'en']}</span>
                 </button>
               ))}
             </div>

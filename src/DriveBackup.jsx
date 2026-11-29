@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { backupToDrive, restoreFromDrive } from './driveSync.js';
+import { backupToDrive, restoreFromDrive, getSeen } from './driveSync.js';
 import { loadAutoPrefs, saveAutoPrefs, runAutoBackup, hashData } from './features/autoBackup.js';
 import { makeTr } from './features/i18n.js';
+import { askConfirm } from './features/dialog.jsx';
 
 const driveError = (e, tr) => {
   const m = String(e?.message || e);
   if (/drive_expired|drive_timeout|drive_cancelled|popup/i.test(m)) return tr('bk_err_auth');
+  if (/drive_conflict/.test(m)) return tr('bk_conflict_title');
   if (/drive_gis_load/.test(m)) return tr('bk_err_load');
   if (/drive_http_(\d+)/.test(m)) return tr('bk_err_http', { code: m.match(/drive_http_(\d+)/)[1] });
   if (/Failed to fetch|NetworkError|network/i.test(m)) return tr('bk_err_network');
@@ -54,9 +56,25 @@ export default function DriveBackup({ lang = 'id', data, onRestore }) {
     updateAuto({ lastAuto: when, lastHash: hashData(data), lastError: '', needsAuth: false });
   };
 
+  // Unggah dengan pemeriksaan konflik. Drive lebih baru/belum pernah dilihat -> tanya dulu; null = pengguna batal.
+  const writeGuarded = async () => {
+    try {
+      return await backupToDrive(data, { expectModified: getSeen(), strict: true });
+    } catch (e) {
+      if (!/drive_conflict/.test(String(e?.message || e))) throw e;
+      const ok = await askConfirm({ title: tr('bk_conflict_title'), message: tr('bk_conflict_msg'), okLabel: tr('bk_overwrite'), cancelLabel: tr('bk_later'), danger: true });
+      if (!ok) return null;
+      return backupToDrive(data, { force: true });
+    }
+  };
+
   const backup = () =>
     run(async () => {
-      const when = await backupToDrive(data);
+      const when = await writeGuarded();
+      if (!when) {
+        setMsg(tr('bk_conflict_skipped'));
+        return;
+      }
       markDone(when);
       setMsg(tr('bk_saved'));
     });
@@ -69,16 +87,20 @@ export default function DriveBackup({ lang = 'id', data, onRestore }) {
         return;
       }
       const when = new Date(res.modifiedTime).toLocaleString(loc);
-      if (window.confirm(tr('bk_confirm_restore', { when }))) onRestore(res.data);
+      if (await askConfirm({ message: tr('bk_confirm_restore', { when }), danger: true })) onRestore(res.data);
     });
 
   const toggleAuto = (on) =>
     run(async () => {
       if (on) {
         // Tautkan Drive dulu (butuh satu ketukan/persetujuan), lalu cadangkan sekarang
-        const when = await backupToDrive(data);
+        const when = await writeGuarded();
+        if (!when) {
+          setMsg(tr('bk_conflict_skipped'));
+          return;
+        }
         markDone(when);
-        updateAuto({ enabled: true, needsAuth: false, lastError: '' });
+        updateAuto({ enabled: true, needsAuth: false, lastError: '', conflict: false });
         setMsg(tr('bk_auto_on'));
       } else {
         updateAuto({ enabled: false, needsAuth: false });
@@ -88,6 +110,19 @@ export default function DriveBackup({ lang = 'id', data, onRestore }) {
   const reauth = () =>
     run(async () => {
       const res = await runAutoBackup(data, { force: true, interactive: true });
+      setAuto(res.prefs);
+      if (res.status === 'done') {
+        setLast(res.prefs.lastAuto);
+        setMsg(tr('bk_saved'));
+      } else if (res.status === 'conflict') setMsg(tr('bk_conflict_note'));
+      else if (res.status === 'error') setMsg(`${tr('bk_failed')} ${driveError({ message: res.error }, tr)}`);
+    });
+
+  const overwriteAuto = () =>
+    run(async () => {
+      const ok = await askConfirm({ title: tr('bk_conflict_title'), message: tr('bk_conflict_msg'), okLabel: tr('bk_overwrite'), cancelLabel: tr('bk_later'), danger: true });
+      if (!ok) return;
+      const res = await runAutoBackup(data, { force: true, interactive: true, overwrite: true });
       setAuto(res.prefs);
       if (res.status === 'done') {
         setLast(res.prefs.lastAuto);
@@ -150,6 +185,12 @@ export default function DriveBackup({ lang = 'id', data, onRestore }) {
                 </button>
               ))}
             </div>
+            {auto.conflict && (
+              <div className="p-2.5 rounded-xl border border-[#D9A441]/50 bg-[#D9A441]/10 space-y-2">
+                <p className="text-[11px] text-life-text">{tr('bk_conflict_note')}</p>
+                <button type="button" className={btn} disabled={busy} onClick={overwriteAuto}>{tr('bk_overwrite')}</button>
+              </div>
+            )}
             {auto.needsAuth && (
               <div className="p-2.5 rounded-xl border border-[#D9A441]/50 bg-[#D9A441]/10 space-y-2">
                 <p className="text-[11px] text-life-text">{tr('bk_needs_auth')}</p>

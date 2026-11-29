@@ -2,10 +2,10 @@
 // Catatan teknis: Google hanya memberi token akses 1 jam (tanpa server tidak ada refresh token),
 // jadi pencadangan berjalan saat aplikasi aktif dan mencoba masuk ulang diam-diam; bila Google
 // meminta persetujuan lagi, pengguna diberi tahu dan cukup mengetuk sekali.
-import { backupToDrive, isDriveLinked } from '../driveSync.js';
+import { backupToDrive, isDriveLinked, getSeen } from '../driveSync.js';
 
 export const AUTO_KEY = 'lifeos:autobackup:v1';
-export const DEFAULT_AUTO = { enabled: false, frequency: 'daily', lastAuto: '', lastHash: '', lastError: '', needsAuth: false };
+export const DEFAULT_AUTO = { enabled: false, frequency: 'daily', lastAuto: '', lastHash: '', lastError: '', needsAuth: false, conflict: false };
 export const FREQ_MS = { daily: 20 * 3600 * 1000, weekly: 6.5 * 24 * 3600 * 1000 };
 
 export function loadAutoPrefs() {
@@ -35,8 +35,10 @@ export const isAutoDue = (prefs, now = Date.now()) =>
   prefs.enabled && (!prefs.lastAuto || now - new Date(prefs.lastAuto).getTime() >= (FREQ_MS[prefs.frequency] || FREQ_MS.daily));
 
 let running = false;
-// Mengembalikan { status: 'off'|'not_due'|'unchanged'|'done'|'needs_auth'|'error'|'busy', prefs }
-export async function runAutoBackup(data, { force = false, interactive = false } = {}) {
+// Mengembalikan { status: 'off'|'not_due'|'unchanged'|'done'|'needs_auth'|'conflict'|'error'|'busy', prefs }
+// 'conflict': Drive berisi versi yang belum pernah dilihat/lebih baru dari perangkat ini -- tidak ditimpa.
+// overwrite: pengguna sudah memilih menimpa Drive (lewati pemeriksaan konflik).
+export async function runAutoBackup(data, { force = false, interactive = false, overwrite = false } = {}) {
   let prefs = loadAutoPrefs();
   if (!prefs.enabled) return { status: 'off', prefs };
   if (running) return { status: 'busy', prefs };
@@ -54,8 +56,8 @@ export async function runAutoBackup(data, { force = false, interactive = false }
   }
   running = true;
   try {
-    const when = await backupToDrive(data, { interactive });
-    prefs = { ...prefs, lastAuto: when, lastHash: hash, lastError: '', needsAuth: false };
+    const when = await backupToDrive(data, { interactive, expectModified: getSeen(), strict: true, force: overwrite });
+    prefs = { ...prefs, lastAuto: when, lastHash: hash, lastError: '', needsAuth: false, conflict: false };
     saveAutoPrefs(prefs);
     try {
       localStorage.setItem('lifeos:drive_last', when);
@@ -65,6 +67,11 @@ export async function runAutoBackup(data, { force = false, interactive = false }
     return { status: 'done', prefs };
   } catch (e) {
     const msg = String(e?.message || e);
+    if (/drive_conflict/.test(msg)) {
+      prefs = { ...prefs, lastError: '', needsAuth: false, conflict: true };
+      saveAutoPrefs(prefs);
+      return { status: 'conflict', prefs, error: msg };
+    }
     const auth = /drive_timeout|drive_cancelled|drive_expired|popup|access_denied|interaction_required|immediate_failed|login_required|consent/i.test(msg);
     prefs = { ...prefs, lastError: auth ? '' : msg, needsAuth: auth };
     saveAutoPrefs(prefs);

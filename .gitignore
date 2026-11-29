@@ -2,7 +2,15 @@ node_modules
 dist
 .env
 .env.local
+.DS_Store
+*.zip
+coverage
+
+# Android (dihasilkan oleh `cap add android`)
 android/build
 android/app/build
 android/.gradle
 android/local.properties
+
+# Hasil Lighthouse CI
+.lighthouseci

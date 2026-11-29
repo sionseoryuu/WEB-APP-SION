@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   Eye, EyeOff, Plus, ScanLine, Split, Banknote, Send, LayoutGrid, CheckCircle2, Circle,
-  ArrowDownLeft, ArrowUpRight, ListTodo, Flame, CalendarDays, TrendingDown, PiggyBank, Search,
+  ArrowDownLeft, ArrowUpRight, ListTodo, Flame, CalendarDays, TrendingDown, PiggyBank, Search, Cloud,
 } from 'lucide-react';
 import { FavoritesStrip } from '../features/TemplatesView.jsx';
 import { WeeklyCard, dismissWeeklyToday } from '../features/WeeklySummary.jsx';
@@ -16,7 +16,7 @@ const PINNED_SERVICE_IDS = ['budgets', 'savings', 'tasks', 'habits'];
 export default function HomeView({
   data, derived, lang, maskBalances, onToggleMask, onNavigate,
   onOpenTx, onOpenReceipt, onOpenSplit, onOpenPayday, onOpenBriefing, onOpenMenu,
-  onOpenSearch, onOpenWeekly, onUseTemplate, currentWs, onOpenSwitcher,
+  onOpenSearch, onOpenWeekly, onUseTemplate, currentWs, onOpenSwitcher, syncStatus = 'synced', isGoogle = false, cloudReady = false, cloudNeedsAuth = false,
 }) {
   const [, forceTick] = React.useState(0);
   const L = (idText, enText) => (lang === 'id' ? idText : enText);
@@ -72,7 +72,7 @@ export default function HomeView({
   const pinned = PINNED_SERVICE_IDS.map((id) => ALL_SERVICES.find((s) => s.id === id)).filter(Boolean);
 
   const checklist = [
-    { done: data.transactions.length > 0, label: L('Catat transaksi pertama', 'Log your first transaction'), onClick: onOpenTx },
+    { done: data.transactions.length > 0, label: L('Catat transaksi pertama (Menu → Scan QRIS/Struk)', 'Log your first transaction (Menu → Scan QRIS/Receipt)'), onClick: onOpenReceipt },
     { done: data.accounts.length > 1, label: L('Tambah dompet / rekening lain', 'Add another wallet / account'), onClick: () => onNavigate('wallet') },
     { done: (data.budgets || []).length > 0, label: L('Atur anggaran bulanan', 'Set a monthly budget'), onClick: () => onNavigate('budgets') },
     { done: Boolean(profile.avatar), label: L('Pasang foto profil', 'Add a profile photo'), onClick: () => onNavigate('profile') },
@@ -90,6 +90,22 @@ export default function HomeView({
           <p className="text-[11px] text-life-muted">{greet}</p>
           <p className="text-base font-semibold text-life-text truncate">{profile.name}</p>
           {onOpenSwitcher && <WorkspaceChip current={currentWs} lang={lang} onClick={onOpenSwitcher} className="mt-1" />}
+          <span className={`inline-flex items-center gap-1 mt-1 text-xs ${cloudNeedsAuth || syncStatus === 'offline' || syncStatus === 'conflict' || syncStatus === 'auth' ? 'text-[#D9A441]' : 'text-life-muted'}`} role="status" aria-live="polite">
+            <Cloud className="w-3 h-3" />
+            {cloudNeedsAuth || syncStatus === 'auth'
+              ? L('Perlu sambungkan ulang Google', 'Reconnect Google')
+              : isGoogle && !cloudReady
+                ? L('Menyiapkan sinkronisasi…', 'Preparing sync…')
+                : syncStatus === 'syncing'
+                ? L('Menyinkronkan…', 'Syncing…')
+                : syncStatus === 'offline'
+                  ? L('Offline · akan disinkronkan nanti', 'Offline · will sync later')
+                  : syncStatus === 'conflict'
+                    ? L('Perlu periksa konflik sinkronisasi', 'Sync conflict needs review')
+                    : isGoogle
+                      ? L('Tersinkron ke Google Drive', 'Synced to Google Drive')
+                      : L('Tersimpan di perangkat ini', 'Saved on this device')}
+          </span>
         </div>
         <button onClick={onOpenSearch} className="p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted" aria-label={L('Cari', 'Search')}>
           <Search className="w-4 h-4" />
@@ -217,7 +233,7 @@ export default function HomeView({
                     style={{ height: `${h}%` }}
                     title={maskBalances ? '' : fmt(d.value, currency)}
                   />
-                  <span className={`text-[10px] uppercase ${isToday ? 'text-life-accent font-bold' : 'text-life-muted'}`}>{d.label}</span>
+                  <span className={`text-[11px] uppercase ${isToday ? 'text-life-accent font-bold' : 'text-life-muted'}`}>{d.label}</span>
                 </div>
               );
             })}
@@ -259,7 +275,7 @@ export default function HomeView({
             <button key={c.tab} onClick={() => onNavigate(c.tab)} className="rounded-2xl bg-life-surface border border-life-border/40 p-3 text-left">
               <c.icon className="w-4 h-4 text-life-accent" />
               <p className="text-lg font-bold text-life-text tabular-nums mt-1.5">{c.value}</p>
-              <p className="text-[10px] text-life-muted leading-tight">{c.label}</p>
+              <p className="text-[11px] text-life-muted leading-tight">{c.label}</p>
             </button>
           ))}
         </div>

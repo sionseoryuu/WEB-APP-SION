@@ -1,24 +1,16 @@
-# ROADMAP — sisa pekerjaan V2 (jujur)
+# ROADMAP (diperbarui 29 Nov 2026)
 
-**Selesai:** audit awal, baseline test, modul enkripsi backup, logika finansial pribadi (murni).
+Lingkungan asisten tanpa browser/Vite/jaringan: UI besar tidak ditulis buta. Build & Lighthouse diverifikasi di GitHub Actions. Rincian status: `HANDOFF.md`.
 
-**Batas lingkungan ini:** tanpa React/Vite/browser terpasang, UI baru tidak bisa dijalankan atau diuji di sini. Fitur UI besar (redesain, dashboard widget, Kanban/Kalender/Habit/Catatan, multi-gudang/PO, AI) sengaja TIDAK ditulis buta karena akan menjadi kode tak terverifikasi di atas 11.580 baris `App.jsx`. CI (`ci.yml`) disiapkan agar build dan uji berjalan di GitHub.
+## Selesai
+Audit & hardening awal · ekspor terenkripsi + restore aman · dialog terpadu (Tahap A) · sinkron Drive anti-konflik (Tahap B) · kebijakan privasi ID+EN · kontras tema otomatis · Lighthouse CI.
 
-**Selesai tambahan:** halaman Ikhtisar Keuangan (Net Worth, Health Score, tren, alokasi, simulasi utang) — belum diuji di browser.
+## Berikutnya (urut)
+1. **Verifikasi di perangkat nyata:** hasil Actions (build + Lighthouse), restore/impor, konflik 2 perangkat, tema Terang.
+2. **Tahap C sisa:** alur "ganti HP"; layar pemulihan salinan `prerestore`/`predrive`; bloker rilis (kontak, tinjauan hukum/UU PDP, Syarat Layanan, URL kebijakan publik).
+3. **Tahap D — keamanan:** CSP (uji di browser dulu), audit XSS atas `App.jsx`, enkripsi Drive opsional.
+4. **Tahap E — kualitas UI:** pecah `App.jsx` (11,6 ribu baris) + `React.lazy` (kunci skor performa), Playwright + axe untuk layar dalam-aplikasi, responsif tablet/desktop.
+5. **Fitur:** Net Worth/Goals/Langganan/simulasi utang ke UI (`financeCalc.js`, skema aditif), bisnis (bon sebagian dari kasir, PPN, multi-gudang, PO, barcode, printer), produktivitas (Kanban, kalender, habit, catatan), asisten AI via Worker.
 
-**Prioritas berikutnya (urut):**
-1. Di mesin dengan internet: `npm install`, `npm run build`, perbaiki error build. (Blocker semua fase)
-2. ~~Ekspor terenkripsi + restore aman~~ SELESAI (manual). Sisa: UI pemulihan dari salinan pra-restore, riwayat versi Drive, enkripsi Drive opsional, ganti `window.prompt/confirm` dengan modal yang layak (prompt menampilkan passphrase terbuka).
-3. Tambah CSP di `index.html`/header hosting; audit XSS pada render input pengguna.
-4. Playwright E2E untuk skenario di prompt §13.
-5. Hubungkan `financeCalc.js` ke UI: Net Worth, Goals, Subscription, simulasi utang. Skema baru: `data.goals[]`, `data.subscriptions[]` — tambah dengan migrasi aditif (default `[]`), tanpa mengubah field lama.
-6. Pecah `App.jsx` (11.580 baris) menjadi modul + lazy loading.
-7. Bisnis: bayar bon sebagian dari kasir, PPN masuk/keluar, multi-gudang, PO/supplier, barcode, Bluetooth printer.
-8. Produktivitas: Kanban, kalender, habit, catatan.
-9. AI assistant (via Worker; konfirmasi pengguna untuk setiap perubahan data).
-10. Redesain UI/design system & dashboard widget.
-
-**Temuan:** fitur bayar sebagian utang/piutang sudah ada di `handleSettleDebtInstallment` (dibatasi sisa saldo); HANDOFF menyebut "melunasi penuh" — sudah usang.
-
-## Skor (berbasis bukti)
-Tidak diberikan: tanpa build/runtime test, skor akan fiktif. Satu-satunya hal terverifikasi: logika bisnis inti (19 uji) dan kriptografi backup.
+## Skor
+Tidak ada skor baru tanpa bukti ukur. Terukur otomatis: Lighthouse (halaman awal) di CI. Skor audit awal (indikatif): UX 58, UI 58, Usability 55, Responsive 50, A11y 55, Security 38, Completeness 60.

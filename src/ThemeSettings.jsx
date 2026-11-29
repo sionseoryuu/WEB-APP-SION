@@ -6,7 +6,7 @@ const Picker = ({ label, value, onChange, onClear }) => (
     <span className="text-xs font-medium text-life-text">{label}</span>
     <span className="flex items-center gap-2">
       {onClear && (
-        <button type="button" onClick={onClear} className="text-[10px] text-life-muted underline">
+        <button type="button" onClick={onClear} className="text-[11px] text-life-muted underline">
           auto
         </button>
       )}
@@ -58,7 +58,7 @@ export default function ThemeSettings({ lang = 'id' }) {
               key={p.id}
               type="button"
               onClick={() => update({ bg: p.bg, text: p.text, accent: p.accent, surface: p.surface, border: p.border, muted: p.muted })}
-              className={`rounded-xl p-1.5 border text-[9px] leading-tight ${active ? 'border-life-accent' : 'border-life-border/50'}`}
+              className={`rounded-xl p-1.5 border text-[11px] leading-tight ${active ? 'border-life-accent' : 'border-life-border/50'}`}
               style={{ background: p.bg, color: p.text }}
               aria-label={p.name[id ? 'id' : 'en']}
             >

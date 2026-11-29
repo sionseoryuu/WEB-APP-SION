@@ -2,6 +2,7 @@ import { anyEnumLabel } from './labels.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, ArrowUpRight, ArrowDownLeft, FileText, CheckSquare, Users, CalendarDays, Wallet, Target, ShoppingCart, ArrowLeftRight } from 'lucide-react';
 import { useTr } from './ui.jsx';
+import { useDialogBehavior } from './useDialogBehavior.js';
 import { searchAll, highlightParts } from './search.js';
 import { catName, fmt } from '../ewallet/helpers.js';
 
@@ -32,19 +33,15 @@ export default function SearchModal({ open, onClose, data, lang, maskBalances, o
       setTimeout(() => inputRef.current?.focus(), 60);
     }
   }, [open]);
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const dlgRef = useRef(null);
+  useDialogBehavior({ open, onClose, ref: dlgRef });
 
   const groups = useMemo(() => (q.trim() ? searchAll(data, q, 40) : []), [data, q]);
   if (!open) return null;
   const total = groups.reduce((s, g) => s + g.total, 0);
 
   return (
-    <div className="fixed inset-0 z-[60] bg-life-bg/95 backdrop-blur-sm flex flex-col" role="dialog" aria-modal="true" aria-label={tr('search_title')}>
+    <div ref={dlgRef} className="fixed inset-0 z-[60] bg-life-bg/95 backdrop-blur-sm flex flex-col" role="dialog" aria-modal="true" aria-label={tr('search_title')}>
       <div className="flex items-center gap-2 px-3 py-3 border-b border-life-border/40" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
         <Search className="w-5 h-5 text-life-accent shrink-0" />
         <input
@@ -52,6 +49,7 @@ export default function SearchModal({ open, onClose, data, lang, maskBalances, o
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={tr('search_placeholder')}
+          aria-label={tr('search_title')}
           className="flex-1 bg-transparent text-base text-life-text placeholder-life-muted/60 outline-none min-w-0"
           enterKeyHint="search"
         />
@@ -65,15 +63,15 @@ export default function SearchModal({ open, onClose, data, lang, maskBalances, o
             {tr('search_hint')}
           </div>
         ) : total === 0 ? (
-          <p className="text-center text-sm text-life-muted py-14">{tr('search_none', { q })}</p>
+          <p className="text-center text-sm text-life-muted py-14" role="status" aria-live="polite">{tr('search_none', { q })}</p>
         ) : (
           <div className="space-y-5">
-            <p className="text-[11px] text-life-muted px-1">{tr('search_count', { n: total })}</p>
+            <p className="text-[11px] text-life-muted px-1" role="status" aria-live="polite">{tr('search_count', { n: total })}</p>
             {groups.map((g) => {
               const shown = more[g.id] ? g.items : g.items.slice(0, 5);
               return (
                 <section key={g.id}>
-                  <h3 className="text-[11px] font-semibold uppercase tracking-widest text-life-muted/80 px-1 mb-1.5">{tr(`search_g_${g.id}`)} <span className="opacity-60">({g.total})</span></h3>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-widest text-life-muted px-1 mb-1.5">{tr(`search_g_${g.id}`)} <span className="opacity-60">({g.total})</span></h3>
                   <div className="rounded-2xl bg-life-surface border border-life-border/40 divide-y divide-life-border/25 overflow-hidden">
                     {shown.map((it) => {
                       const Icon = it.kind === 'transaction' ? (it.tx.type === 'income' ? ArrowDownLeft : it.tx.type === 'transfer' ? ArrowLeftRight : ArrowUpRight) : ICON[it.kind] || FileText;

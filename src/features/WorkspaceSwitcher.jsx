@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Store, User, Check, Plus, X, ChevronDown, Loader2, ArrowLeft, Trash2 } from 'lucide-react';
 import { sortList, matchesPhrase, DELETE_PHRASE } from './workspaces.js';
+import { useDialogBehavior } from './useDialogBehavior.js';
 
 const TYPE_META = {
   business: { icon: Store, id: 'Bisnis', en: 'Business' },
@@ -47,6 +48,10 @@ export default function WorkspaceSheet({ open, onClose, lang, list, currentId, e
       }
     }
   }, [open, deleteId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dlgRef = useRef(null);
+  const titleId = useId();
+  const closeFn = useRef(null);
+  useDialogBehavior({ open, onClose: () => closeFn.current?.(), ref: dlgRef });
   if (!open) return null;
 
   const close = () => {
@@ -59,6 +64,7 @@ export default function WorkspaceSheet({ open, onClose, lang, list, currentId, e
     setDelErr('');
     onClose();
   };
+  closeFn.current = close;
 
   const confirmDelete = async () => {
     if (!matchesPhrase(phrase)) return;
@@ -85,8 +91,8 @@ export default function WorkspaceSheet({ open, onClose, lang, list, currentId, e
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end lg:items-center lg:justify-center" role="dialog" aria-modal="true" aria-labelledby="lifeos-workspace-title">
-      <button type="button" aria-label={L('Tutup', 'Close')} className="absolute inset-0 bg-black/60" onClick={close} />
+    <div ref={dlgRef} className="fixed inset-0 z-50 flex items-end lg:items-center lg:justify-center" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <button tabIndex={-1} aria-hidden="true" aria-label={L('Tutup', 'Close')} className="absolute inset-0 bg-black/60" onClick={close} />
       <div
         className="relative w-full lg:max-w-md max-h-[85vh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-life-surface border-t border-life-border/60 px-4 pt-3 life-motion-enter"
         style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
@@ -94,7 +100,7 @@ export default function WorkspaceSheet({ open, onClose, lang, list, currentId, e
         <div className="mx-auto w-10 h-1 rounded-full bg-life-border mb-3" />
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="min-w-0">
-            <h2 id="lifeos-workspace-title" className="text-base font-bold text-life-text">{adding ? L('Tambah akun baru', 'Add a new account') : delTarget ? L('Hapus akun', 'Delete account') : L('Beralih akun', 'Switch account')}</h2>
+            <h2 id={titleId} className="text-base font-bold text-life-text">{adding ? L('Tambah akun baru', 'Add a new account') : delTarget ? L('Hapus akun', 'Delete account') : L('Beralih akun', 'Switch account')}</h2>
             {email && <p className="text-[11px] text-life-muted truncate">{L('Masuk sebagai', 'Signed in as')} {email}</p>}
           </div>
           <button onClick={close} className="p-2 rounded-xl bg-life-bg text-life-muted" aria-label={L('Tutup', 'Close')}>
@@ -212,7 +218,7 @@ export default function WorkspaceSheet({ open, onClose, lang, list, currentId, e
                   >
                     <Icon className={`w-6 h-6 ${sel ? 'text-life-accent' : 'text-life-muted'}`} />
                     <span className="text-sm font-semibold text-life-text">{L(meta.id, meta.en)}</span>
-                    <span className="text-[10px] text-life-muted text-center leading-tight">
+                    <span className="text-[11px] text-life-muted text-center leading-tight">
                       {k === 'business' ? L('Kasir, stok, gaji, laba rugi, neraca', 'POS, stock, payroll, P&L, balance sheet') : L('Dompet, anggaran, tabungan, kebiasaan', 'Wallets, budgets, savings, habits')}
                     </span>
                   </button>
@@ -230,7 +236,7 @@ export default function WorkspaceSheet({ open, onClose, lang, list, currentId, e
                 maxLength={60}
                 autoFocus
                 placeholder={type === 'business' ? L('mis. Warung Kopi Senja', 'e.g. Sunset Coffee Shop') : L('mis. Keuangan Keluarga', 'e.g. Family Finance')}
-                className="w-full px-4 py-3 rounded-2xl bg-life-bg border border-life-border/60 text-life-text placeholder:text-life-muted/60 focus:outline-none focus:border-life-accent"
+                className="w-full px-4 py-3 rounded-2xl bg-life-bg border border-life-border/60 text-life-text placeholder:text-life-muted focus:outline-none focus:border-life-accent"
               />
             </div>
             {err && <p className="text-xs text-[#F29B87]">{err}</p>}

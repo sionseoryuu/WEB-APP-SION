@@ -189,7 +189,7 @@ export default function BizPOS({ data, setData, notify, askConfirm, lang }) {
                 <p className={`text-sm font-semibold text-life-text line-clamp-2 ${inCart > 0 ? 'pr-7' : ''}`}>{p.name}</p>
                 <p className="text-sm text-life-accent font-bold tabular-nums mt-1">{rp(p.price)}</p>
                 {p.track !== false && (
-                  <p className={`text-[10px] mt-0.5 ${n(p.stock) <= n(p.minStock) ? 'text-[#F29B87]' : 'text-life-muted'}`}>
+                  <p className={`text-[11px] mt-0.5 ${n(p.stock) <= n(p.minStock) ? 'text-[#F29B87]' : 'text-life-muted'}`}>
                     {lang === 'id' ? 'Stok' : 'Stock'} {n(p.stock)} {p.unit || ''}
                   </p>
                 )}

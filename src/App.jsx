@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef, useId } from 'react';
 import {
   LayoutDashboard,
   Wallet,
@@ -127,7 +127,7 @@ import { WeeklyModal } from './features/WeeklySummary.jsx';
 import { decodeCode, loadImage } from './ewallet/qrScan.js';
 import { ocrReceiptImage, parseReceipt, reconcileRows, receiptToJpeg, OCR_BUILD } from './ewallet/receiptOcr.js';
 import { aiParseReceipt, aiEnabled } from './ewallet/receiptAi.js';
-import { signInWithGoogle, forgetDriveToken, loadCloud, peekCloud, backupToDrive, listCloudWorkspaces, setActiveWs, deleteCloudWorkspace } from './driveSync.js';
+import { signInWithGoogle, forgetDriveToken, loadCloud, peekCloud, backupToDrive, listCloudWorkspaces, setActiveWs, deleteCloudWorkspace, getSeen } from './driveSync.js';
 import WorkspaceSheet, { WorkspaceChip } from './features/WorkspaceSwitcher.jsx';
 import {
   MAIN_WS, keyFor, baseOf, newWsId, typeOf, entryFromData, readRegistry, writeRegistry, upsert, mergeRegistry, pickWorkspace, lastWsKey, wsRegKey, planDelete,
@@ -135,6 +135,9 @@ import {
 import { hashData } from './features/autoBackup.js';
 import { encryptBackup, decryptBackup, isEncryptedBackup } from './features/vaultCrypto.js';
 import { isValidBackup, impactSummary, impactText } from './features/restoreGuard.js';
+// Alias: di dalam LifeOsWorkspace sudah ada `askConfirm` lokal (title, message, onConfirm) yang akan menimpa impor ini.
+import { askPassphrase, askConfirm as askDialog } from './features/dialog.jsx';
+import { useDialogBehavior } from './features/useDialogBehavior.js';
 
 // Persistensi lokal (offline-first)
 const STORAGE_KEY = 'lifeos:workspace:v1';
@@ -273,7 +276,6 @@ const I18N = {
     status: 'Status',
     priority: 'Priority',
 
-    today_banner_date: 'Thursday, November 26, 2026',
     welcome_back: 'Welcome back',
     welcome_subtitle:
       'Your personal wealth vault, daily execution plan, and habit telemetry in one command center.',
@@ -283,7 +285,7 @@ const I18N = {
     kpi_total_balance: 'Total Net Balance',
     kpi_active_accounts: 'active wallet accounts',
     kpi_monthly_income: 'Monthly Income',
-    kpi_inflows_label: 'November 2026 inflows',
+    kpi_inflows_label: '{monthYear} inflows',
     kpi_monthly_expenses: 'Monthly Expenses',
     kpi_net_savings: 'Net savings',
     kpi_budget_util: 'Budget Utilization',
@@ -309,9 +311,9 @@ const I18N = {
     custom_category: 'Custom Category',
     add_account: 'Add Account',
     new_transaction: 'New Transaction',
-    spending_by_cat: 'November Spending by Category',
+    spending_by_cat: '{month} Spending by Category',
     excludes_transfers: 'Excludes internal account transfers so net worth remains accurate',
-    ledger_summary: 'November Ledger Summary',
+    ledger_summary: '{month} Ledger Summary',
     savings_rate: 'Savings Rate',
     all_types: 'All Types',
     all_categories: 'All Categories',
@@ -344,7 +346,7 @@ const I18N = {
     annualized_cost: 'Annualized Commitment',
     paid_this_month: 'Paid This Month',
     pay_and_log: 'Pay & Log',
-    paid_badge: 'Paid (Nov)',
+    paid_badge: 'Paid ({mon})',
     due_day: 'Due day',
 
     planner_title: 'Executive Planner',
@@ -562,7 +564,6 @@ const I18N = {
     status: 'Status',
     priority: 'Prioritas',
 
-    today_banner_date: 'Kamis, 26 November 2026',
     welcome_back: 'Selamat datang kembali',
     welcome_subtitle:
       'Brankas keuangan pribadi, rencana harian, dan progres kebiasaan Anda dalam satu pusat kendali.',
@@ -572,7 +573,7 @@ const I18N = {
     kpi_total_balance: 'Total Saldo Bersih',
     kpi_active_accounts: 'akun dompet aktif',
     kpi_monthly_income: 'Pemasukan Bulanan',
-    kpi_inflows_label: 'Arus masuk November 2026',
+    kpi_inflows_label: 'Arus masuk {monthYear}',
     kpi_monthly_expenses: 'Pengeluaran Bulanan',
     kpi_net_savings: 'Tabungan bersih',
     kpi_budget_util: 'Pemakaian Anggaran',
@@ -598,9 +599,9 @@ const I18N = {
     custom_category: 'Kategori Kustom',
     add_account: 'Tambah Akun',
     new_transaction: 'Transaksi Baru',
-    spending_by_cat: 'Pengeluaran November per Kategori',
+    spending_by_cat: 'Pengeluaran {month} per Kategori',
     excludes_transfers: 'Tidak termasuk transfer antar akun agar total kekayaan tetap akurat',
-    ledger_summary: 'Ringkasan Kas November',
+    ledger_summary: 'Ringkasan Kas {month}',
     savings_rate: 'Rasio Tabungan',
     all_types: 'Semua Tipe',
     all_categories: 'Semua Kategori',
@@ -633,7 +634,7 @@ const I18N = {
     annualized_cost: 'Estimasi Biaya Tahunan',
     paid_this_month: 'Lunas Bulan Ini',
     pay_and_log: 'Bayar & Catat',
-    paid_badge: 'Lunas (Nov)',
+    paid_badge: 'Lunas ({mon})',
     due_day: 'Jatuh tempo tgl',
 
     planner_title: 'Perencana Eksekutif',
@@ -1770,7 +1771,7 @@ function useLenisAndParallax() {
     // Dynamically initialize Lenis smooth inertial scroll engine
     (async () => {
       try {
-        const mod = await import('https://esm.sh/lenis@1.1.20');
+        const mod = await import('lenis');
         const LenisCtor = mod?.default || mod?.Lenis;
         if (!LenisCtor || isDestroyed) return;
 
@@ -2024,13 +2025,24 @@ const ProgressBar = ({ value, max = 100, tone = 'bronze', height = 'h-2' }) => {
 const Modal = ({ open, onClose, title, subtitle, children, maxWidth = 'max-w-lg' }) => {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm">
+    <ModalInner onClose={onClose} title={title} subtitle={subtitle} maxWidth={maxWidth}>
+      {children}
+    </ModalInner>
+  );
+};
+
+const ModalInner = ({ onClose, title, subtitle, children, maxWidth }) => {
+  const ref = useRef(null);
+  const titleId = useId();
+  useDialogBehavior({ open: true, onClose, ref });
+  return (
+    <div ref={ref} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div
         className={`w-full ${maxWidth} rounded-t-3xl sm:rounded-2xl bg-life-surface border border-life-border/70 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col life-motion-enter`}
       >
         <div className="flex items-start justify-between p-4 sm:p-5 border-b border-life-border/40 bg-life-bg/50">
           <div className="min-w-0 pr-2">
-            <h3 className="text-base sm:text-lg font-semibold text-life-text truncate">{title}</h3>
+            <h3 id={titleId} className="text-base sm:text-lg font-semibold text-life-text truncate">{title}</h3>
             {subtitle && <p className="text-xs text-life-muted mt-0.5">{subtitle}</p>}
           </div>
           <button
@@ -2255,7 +2267,7 @@ const AuthPortalScreen = ({ lang, onToggleLang, t, onAuthenticateSuccess }) => {
           </div>
           <div>
             <span className="text-base font-bold tracking-wider text-life-text block">LIFE OS</span>
-            <span className="text-[10px] uppercase tracking-widest text-life-accent">
+            <span className="text-[11px] uppercase tracking-widest text-life-accent">
               {lang === 'id' ? 'Edisi Cokelat Gelap' : 'Dark Chocolate Edition'}
             </span>
           </div>
@@ -2407,7 +2419,7 @@ const AuthPortalScreen = ({ lang, onToggleLang, t, onAuthenticateSuccess }) => {
         </GlassCard>
       </div>
 
-      <div className="text-center text-[11px] text-life-muted/70 relative z-10">
+      <div className="text-center text-[11px] text-life-muted relative z-10">
         {lang === 'id' ? 'LIFE OS • Arsitektur Keuangan & Produktivitas Pribadi' : 'LIFE OS • Private Personal Wealth & Productivity Architecture'}
       </div>
     </div>
@@ -2786,7 +2798,7 @@ const DashboardView = ({
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-life-text truncate">{task.title}</p>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-life-surface2 text-life-soft">
+                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-life-surface2 text-life-soft">
                           {task.priority}
                         </span>
                         <span className="text-[11px] text-life-muted">
@@ -4072,7 +4084,7 @@ const SubscriptionsView = ({ data, maskBalances, t, lang, onAddSub, onPaySub, on
                   <div className="flex items-center gap-2">
                     <h3 className="text-base font-semibold text-life-text truncate">{sub.name}</h3>
                     {isPaid && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#5B8056]/25 text-[#87B082] border border-[#5B8056]/40 shrink-0">
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#5B8056]/25 text-[#87B082] border border-[#5B8056]/40 shrink-0">
                         {t('paid_badge')}
                       </span>
                     )}
@@ -4295,7 +4307,7 @@ const DebtsView = ({
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span
-                        className={`text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                        className={`text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
                           isDebt
                             ? 'bg-[#D96B52]/15 text-[#F29B87] border-[#D96B52]/40'
                             : 'bg-life-accent/20 text-life-soft border-life-accent/40'
@@ -4584,7 +4596,7 @@ const InvestmentsView = ({
               <GlassCard key={asset.id} className="p-5 flex flex-col justify-between space-y-4">
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-life-surface2 text-life-soft border border-life-border/50">
+                    <span className="text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-life-surface2 text-life-soft border border-life-border/50">
                       {asset.assetClass} • {asset.quantity}
                     </span>
                     <button
@@ -4919,9 +4931,9 @@ const PlannerView = ({
                   : 'bg-life-surface/60 border-life-border/35 text-life-muted hover:border-life-border'
               }`}
             >
-              <div className="text-[10px] sm:text-[11px] uppercase truncate">{wd.weekday}</div>
+              <div className="text-[11px] sm:text-[11px] uppercase truncate">{wd.weekday}</div>
               <div className="text-sm sm:text-lg font-semibold mt-0.5 text-life-text">{wd.dayNum}</div>
-              <div className="text-[10px] text-life-accent mt-1">{count}</div>
+              <div className="text-[11px] text-life-accent mt-1">{count}</div>
             </button>
           );
         })}
@@ -5054,7 +5066,7 @@ const PlannerView = ({
                           className={`h-7 rounded-lg flex items-center justify-center transition-all ${
                             filled
                               ? 'bg-life-accent text-life-bg'
-                              : 'bg-life-surface border border-life-border/45 text-life-muted/50'
+                              : 'bg-life-surface border border-life-border/45 text-life-muted'
                           }`}
                           aria-label={`Water glass ${idx + 1}`}
                         >
@@ -5223,7 +5235,7 @@ const PlannerView = ({
                       <button
                         onClick={() => onToggleTopPriority(tk.id)}
                         className={`p-1.5 rounded-lg ml-2 shrink-0 ${
-                          tk.isTopPriority ? 'text-life-accent' : 'text-life-muted/40 hover:text-life-muted'
+                          tk.isTopPriority ? 'text-life-accent' : 'text-life-muted hover:text-life-muted'
                         }`}
                       >
                         <Pin className="w-3.5 h-3.5" />
@@ -5571,7 +5583,7 @@ const TasksView = ({ data, t, lang, onOpenTaskModal, onToggleTask, onUpdateTaskS
                             <button
                               key={target.key}
                               onClick={() => onUpdateTaskStatus(task.id, target.key)}
-                              className="text-[10px] px-2 py-1 rounded-lg bg-life-surface hover:bg-life-surface2 text-life-soft border border-life-border/40"
+                              className="text-[11px] px-2 py-1 rounded-lg bg-life-surface hover:bg-life-surface2 text-life-soft border border-life-border/40"
                             >
                               → {target.label}
                             </button>
@@ -5664,7 +5676,7 @@ const CalendarView = ({ data, t, lang, onOpenEventModal, onDeleteEvent, onNaviga
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <GlassCard className="p-3 sm:p-5 lg:col-span-2">
-          <div className="grid grid-cols-7 gap-1 text-center text-[10px] sm:text-[11px] uppercase tracking-wider text-life-muted mb-2">
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] sm:text-[11px] uppercase tracking-wider text-life-muted mb-2">
             {weekdays.map((d) => (
               <div key={d} className="py-1">
                 {d}
@@ -5713,18 +5725,18 @@ const CalendarView = ({ data, t, lang, onOpenEventModal, onDeleteEvent, onNaviga
                     {dayEvents.slice(0, 1).map((ev) => (
                       <div
                         key={ev.id}
-                        className="text-[10px] truncate px-1.5 py-0.5 rounded bg-life-accent/25 text-life-soft"
+                        className="text-[11px] truncate px-1.5 py-0.5 rounded bg-life-accent/25 text-life-soft"
                       >
                         {ev.startTime} {ev.title}
                       </div>
                     ))}
                     {dayTasks.length > 0 && (
-                      <div className="text-[10px] truncate px-1.5 py-0.5 rounded bg-life-border/40 text-life-text">
+                      <div className="text-[11px] truncate px-1.5 py-0.5 rounded bg-life-border/40 text-life-text">
                         {dayTasks.length} {lang === 'id' ? 'tugas' : 'due'}
                       </div>
                     )}
                     {dayDue.length > 0 && (
-                      <div className="text-[10px] truncate px-1.5 py-0.5 rounded bg-[#D96B52]/20 text-[#F29B87]">
+                      <div className="text-[11px] truncate px-1.5 py-0.5 rounded bg-[#D96B52]/20 text-[#F29B87]">
                         {dayDue.length} {lang === 'id' ? 'tagihan' : 'bills'}
                       </div>
                     )}
@@ -5762,7 +5774,7 @@ const CalendarView = ({ data, t, lang, onOpenEventModal, onDeleteEvent, onNaviga
           <div className="space-y-3">
             <h3 className="text-xs uppercase tracking-wider text-life-muted">{t('daily_agenda')}</h3>
             {selectedEvents.length === 0 ? (
-              <p className="text-xs text-life-muted/70">{t('no_events_today')}</p>
+              <p className="text-xs text-life-muted">{t('no_events_today')}</p>
             ) : (
               selectedEvents.map((ev) => (
                 <div
@@ -5802,7 +5814,7 @@ const CalendarView = ({ data, t, lang, onOpenEventModal, onDeleteEvent, onNaviga
           <div className="space-y-2.5 pt-2 border-t border-life-border/30">
             <h3 className="text-xs uppercase tracking-wider text-life-muted">{t('task_deadlines')}</h3>
             {selectedDeadlines.length === 0 ? (
-              <p className="text-xs text-life-muted/70">
+              <p className="text-xs text-life-muted">
                 {lang === 'id' ? 'Tidak ada tenggat tugas.' : 'No task deadlines on this day.'}
               </p>
             ) : (
@@ -6092,10 +6104,10 @@ const GoalsView = ({ data, t, lang, onCreateGoal, onToggleMilestone, onAddMilest
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-life-surface2 text-life-soft">
+                      <span className="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-life-surface2 text-life-soft">
                         {goal.horizon}
                       </span>
-                      <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-life-bg text-life-muted">
+                      <span className="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-life-bg text-life-muted">
                         {goal.category}
                       </span>
                     </div>
@@ -6378,11 +6390,11 @@ const PersonalCrmView = ({ data, t, lang, onAddContact, onLogContactToday, onDel
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-life-surface2 text-life-soft border border-life-border/50">
+                        <span className="text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-life-surface2 text-life-soft border border-life-border/50">
                           {contact.category}
                         </span>
                         <span
-                          className={`text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                          className={`text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
                             isDue
                               ? 'bg-[#D96B52]/20 text-[#F29B87] border-[#D96B52]/40'
                               : 'bg-[#5B8056]/20 text-[#87B082] border-[#5B8056]/40'
@@ -6610,7 +6622,7 @@ const NotesView = ({ data, t, lang, onSaveNote, onDeleteNote, onTogglePinNote })
                       {note.pinned && <Pin className="w-3.5 h-3.5 text-life-accent shrink-0" />}
                     </div>
                     <p className="text-xs text-life-muted line-clamp-2 mt-1">{note.content || '...'}</p>
-                    <div className="flex items-center justify-between text-[10px] text-life-soft mt-2">
+                    <div className="flex items-center justify-between text-[11px] text-life-soft mt-2">
                       <span>{note.type} • {note.category}</span>
                       <span>{note.updatedAt.slice(0, 10)}</span>
                     </div>
@@ -7927,7 +7939,7 @@ const ReceiptScannerModal = ({ open, onClose, data, t, lang, onSaveExtractedTx }
                 <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
                 <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
                   <div className="w-56 h-36 sm:w-64 sm:h-40 border-2 border-life-accent/80 rounded-2xl shadow-[0_0_0_9999px_rgba(23,20,18,0.45)] flex items-end justify-center pb-2">
-                    <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded bg-life-bg/80 text-life-soft">
+                    <span className="text-[11px] uppercase tracking-widest px-2 py-0.5 rounded bg-life-bg/80 text-life-soft">
                       {lang === 'id' ? 'QRIS • Barcode • Struk' : 'QRIS • Barcode • Receipt'}
                     </span>
                   </div>
@@ -8463,7 +8475,7 @@ const TransactionModal = ({ open, onClose, editingTx, data, t, lang, onSave, acc
               </p>
             ) : (
               <>
-                <div className="grid grid-cols-[1fr_3.2rem_5.5rem_1.5rem] gap-1.5 px-0.5 text-[10px] uppercase tracking-wider text-life-muted">
+                <div className="grid grid-cols-[1fr_3.2rem_5.5rem_1.5rem] gap-1.5 px-0.5 text-[11px] uppercase tracking-wider text-life-muted">
                   <span>{lang === 'id' ? 'Menu' : 'Item'}</span>
                   <span className="text-center">{lang === 'id' ? 'Jml' : 'Qty'}</span>
                   <span>{lang === 'id' ? 'Harga' : 'Price'}</span>
@@ -9080,7 +9092,18 @@ function LifeOsWorkspace() {
       /* abaikan */
     }
   }, [lang]);
-  const t = useCallback((key) => I18N[lang]?.[key] || I18N.en[key] || key, [lang]);
+  const t = useCallback((key) => {
+    const raw = I18N[lang]?.[key] || I18N.en[key] || key;
+    if (!raw.includes('{')) return raw;
+    // Label periode mengikuti bulan berjalan (CURRENT_MONTH), bukan teks tetap
+    const d = new Date(`${CURRENT_MONTH}-01T12:00:00`);
+    const loc = lang === 'id' ? 'id-ID' : 'en-US';
+    const fmt = (o) => d.toLocaleDateString(loc, o);
+    return raw
+      .replace('{monthYear}', fmt({ month: 'long', year: 'numeric' }))
+      .replace('{month}', fmt({ month: 'long' }))
+      .replace('{mon}', fmt({ month: 'short' }).replace('.', ''));
+  }, [lang]);
 
   const [legacyAuth, setLegacyAuth] = useState(false);
   const notify = useCallback((message, action) => {
@@ -9121,6 +9144,8 @@ function LifeOsWorkspace() {
     }
   }, [cloudMetaKey]);
 
+  const conflictRef = useRef(null);
+  const conflictAskedRef = useRef(false);
   const cloudPush = useCallback(
     async (interactive = false) => {
       const c = cloudRef.current;
@@ -9130,7 +9155,11 @@ function LifeOsWorkspace() {
       c.busy = true;
       setSyncStatus('syncing');
       try {
-        const when = await backupToDrive(snapshot, { interactive, wsId: wsIdRef.current });
+        const wsId = wsIdRef.current;
+        // Terbaru yang diketahui perangkat ini: bila Drive lebih baru dari ini, perangkat lain sudah menulis
+        const seen = getSeen(wsId);
+        const expectModified = seen && (!c.modified || new Date(seen) > new Date(c.modified)) ? seen : c.modified;
+        const when = await backupToDrive(snapshot, { interactive, wsId, expectModified });
         c.hash = h;
         c.modified = when;
         saveCloudMeta(c);
@@ -9138,7 +9167,13 @@ function LifeOsWorkspace() {
         setSyncStatus('synced');
       } catch (e) {
         const msg = String(e?.message || e);
-        const offline = /Failed to fetch|NetworkError|network|drive_http_5|drive_http_429|drive_gis_load/i.test(msg);
+        if (/drive_conflict/.test(msg)) {
+          // Perangkat lain menulis lebih baru: JANGAN menimpa; minta pengguna memilih
+          setSyncStatus('conflict');
+          conflictRef.current?.();
+          return;
+        }
+        const offline = /Failed to fetch|NetworkError|network|drive_http_5|drive_http_429|drive_gis_load|drive_network/i.test(msg);
         setSyncStatus(offline ? 'offline' : 'auth');
         setCloudNeedsAuth(!offline);
       } finally {
@@ -9167,6 +9202,82 @@ function LifeOsWorkspace() {
       /* tanpa jaringan / perlu masuk ulang: dicoba lagi nanti */
     }
   }, [saveCloudMeta]);
+
+  // Konflik sinkron: Drive berisi versi lebih baru dari perangkat lain padahal perangkat ini punya perubahan belum terkirim.
+  // Tidak pernah menimpa diam-diam. "Muat dari Drive" menyimpan data perangkat ini dulu sebagai salinan pra-restore.
+  conflictRef.current = async () => {
+    if (conflictAskedRef.current) return;
+    conflictAskedRef.current = true;
+    const c = cloudRef.current;
+    const wsId = wsIdRef.current;
+    const id = lang === 'id';
+    try {
+      const res = await loadCloud(false, wsId);
+      if (!res?.data?.profile || wsIdRef.current !== wsId) {
+        conflictAskedRef.current = false;
+        return;
+      }
+      const choice = await askDialog({
+        title: id ? 'Data di Drive lebih baru' : 'Newer data on Drive',
+        message: id
+          ? 'Perangkat lain sudah mengubah data ini di Google Drive, sementara perangkat ini punya perubahan yang belum terkirim.\n\n• Muat dari Drive: perubahan di perangkat ini disimpan dulu sebagai salinan pra-restore.\n• Pakai perangkat ini: Drive ditimpa dengan data perangkat ini (versi Drive disimpan dulu di perangkat).\n• Nanti: tidak ada yang ditimpa.'
+          : 'Another device changed this data on Google Drive while this device has unsent changes.\n\n• Load from Drive: changes on this device are first saved as a pre-restore copy.\n• Use this device: Drive is overwritten with this device’s data (the Drive version is first kept on this device).\n• Later: nothing is overwritten.',
+        okLabel: id ? 'Muat dari Drive' : 'Load from Drive',
+        altLabel: id ? 'Pakai perangkat ini' : 'Use this device',
+        cancelLabel: id ? 'Nanti' : 'Later',
+      });
+      if (choice === 'alt') {
+        // Menimpa Drive: konfirmasi ulang + simpan dulu versi Drive di perangkat (gagal menyimpan = batal, tidak ada yang ditimpa)
+        const sure = await askDialog({
+          title: id ? 'Timpa Drive?' : 'Overwrite Drive?',
+          message: id ? 'Data di Google Drive akan diganti dengan data perangkat ini. Versi Drive saat ini disimpan dulu di perangkat ini.' : 'Data on Google Drive will be replaced with this device’s data. The current Drive version is first kept on this device.',
+          okLabel: id ? 'Timpa Drive' : 'Overwrite Drive',
+          cancelLabel: id ? 'Batal' : 'Cancel',
+          danger: true,
+        });
+        if (!sure) {
+          conflictAskedRef.current = false;
+          return;
+        }
+        try {
+          localStorage.setItem(`lifeos:predrive:${currentUser?.workspaceKey || 'local'}`, JSON.stringify({ at: new Date().toISOString(), data: res.data }));
+        } catch {
+          notify(id ? 'Penyimpanan penuh: salinan versi Drive gagal dibuat, Drive tidak ditimpa.' : 'Storage full: could not keep a copy of the Drive version, Drive not overwritten.');
+          conflictAskedRef.current = false;
+          return;
+        }
+        const snapshot = cloudDataRef.current;
+        try {
+          const when = await backupToDrive(snapshot, { interactive: false, wsId, force: true });
+          c.hash = hashData(snapshot);
+          c.modified = when;
+          saveCloudMeta(c);
+          setSyncStatus('synced');
+          notify(id ? 'Drive diperbarui dengan data perangkat ini. Versi Drive sebelumnya tersimpan di perangkat ini.' : 'Drive updated with this device’s data. The previous Drive version was kept on this device.');
+        } catch {
+          notify(id ? 'Gagal menimpa Drive. Coba lagi nanti.' : 'Could not overwrite Drive. Try again later.');
+        }
+        conflictAskedRef.current = false;
+        return;
+      }
+      if (choice !== true) return;
+      try {
+        localStorage.setItem(`lifeos:prerestore:${currentUser?.workspaceKey || 'local'}`, JSON.stringify({ at: new Date().toISOString(), data: cloudDataRef.current }));
+      } catch {
+        notify(id ? 'Penyimpanan penuh: salinan pra-restore gagal dibuat, data tidak diganti.' : 'Storage full: could not save a pre-restore copy, data not replaced.');
+        return;
+      }
+      c.hash = hashData(res.data);
+      c.modified = res.modifiedTime;
+      saveCloudMeta(c);
+      setData(res.data);
+      setSyncStatus('synced');
+      conflictAskedRef.current = false;
+      notify(id ? 'Data dimuat dari Drive. Perubahan perangkat ini tersimpan sebagai salinan pra-restore.' : 'Loaded from Drive. This device’s changes were kept as a pre-restore copy.');
+    } catch {
+      conflictAskedRef.current = false;
+    }
+  };
 
   useEffect(() => {
     if (!isGoogle) {
@@ -10240,9 +10351,21 @@ function LifeOsWorkspace() {
   const handleExportJson = async () => {
     const id = lang === 'id';
     try {
-      const pass = window.prompt(id
-        ? 'Passphrase untuk enkripsi backup (min. 8 karakter).\nKosongkan = TANPA enkripsi. Jika lupa passphrase, backup tidak bisa dipulihkan.'
-        : 'Passphrase to encrypt backup (min. 8 chars).\nLeave empty = NOT encrypted. If forgotten, the backup cannot be recovered.');
+      const pass = await askPassphrase({
+        title: id ? 'Ekspor cadangan' : 'Export backup',
+        message: id
+          ? 'Isi passphrase untuk mengenkripsi backup (min. 8 karakter).\nKosongkan = TANPA enkripsi. Jika lupa passphrase, backup tidak bisa dipulihkan.'
+          : 'Enter a passphrase to encrypt the backup (min. 8 chars).\nLeave empty = NOT encrypted. If forgotten, the backup cannot be recovered.',
+        allowEmpty: true,
+        minLen: 8,
+        confirmField: true,
+        shortMsg: id ? 'Minimal 8 karakter' : 'At least 8 characters',
+        mismatchMsg: id ? 'Passphrase tidak sama' : 'Passphrases do not match',
+        placeholder: 'Passphrase',
+        confirmPlaceholder: id ? 'Ulangi passphrase' : 'Repeat passphrase',
+        okLabel: id ? 'Ekspor' : 'Export',
+        cancelLabel: id ? 'Batal' : 'Cancel',
+      });
       if (pass === null) return;
       const payload = pass ? await encryptBackup(data, pass) : data;
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -10263,7 +10386,12 @@ function LifeOsWorkspace() {
     let parsed = input;
     try {
       if (isEncryptedBackup(parsed)) {
-        const pass = window.prompt(id ? 'Backup ini terenkripsi. Masukkan passphrase:' : 'This backup is encrypted. Enter passphrase:');
+        const pass = await askPassphrase({
+          title: id ? 'Backup terenkripsi' : 'Encrypted backup',
+          message: id ? 'Masukkan passphrase untuk membuka backup ini.' : 'Enter the passphrase to open this backup.',
+          okLabel: id ? 'Buka' : 'Open',
+          cancelLabel: id ? 'Batal' : 'Cancel',
+        });
         if (!pass) return;
         parsed = await decryptBackup(parsed, pass);
       }
@@ -10275,11 +10403,23 @@ function LifeOsWorkspace() {
       notify(id ? 'Format file JSON tidak valid' : 'Invalid JSON backup format');
       return;
     }
-    if (!window.confirm(impactText(impactSummary(data, parsed), lang))) return;
+    if (!(await askDialog({
+      title: id ? 'Pulihkan data?' : 'Restore data?',
+      message: impactText(impactSummary(data, parsed), lang),
+      okLabel: id ? 'Pulihkan' : 'Restore',
+      cancelLabel: id ? 'Batal' : 'Cancel',
+      danger: true,
+    }))) return;
     try {
       localStorage.setItem(`lifeos:prerestore:${currentUser?.workspaceKey || 'local'}`, JSON.stringify({ at: new Date().toISOString(), data }));
     } catch {
-      if (!window.confirm(id ? 'Gagal menyimpan salinan pra-restore (penyimpanan penuh). Tetap timpa data?' : 'Could not save a pre-restore copy (storage full). Overwrite anyway?')) return;
+      if (!(await askDialog({
+        title: id ? 'Penyimpanan penuh' : 'Storage full',
+        message: id ? 'Gagal menyimpan salinan pra-restore (penyimpanan penuh). Tetap timpa data?' : 'Could not save a pre-restore copy (storage full). Overwrite anyway?',
+        okLabel: id ? 'Tetap timpa' : 'Overwrite',
+        cancelLabel: id ? 'Batal' : 'Cancel',
+        danger: true,
+      }))) return;
     }
     const base = createEmptyState(lang, parsed.profile?.name || '');
     setData({ ...base, ...parsed, profile: { ...base.profile, ...(parsed.profile || {}) } });
@@ -10475,6 +10615,24 @@ function LifeOsWorkspace() {
     if (!currentUser) return undefined;
     const run = async () => {
       const res = await runAutoBackup(dataRef.current);
+      if (res.status === 'conflict') {
+        const day = todayYmd();
+        let seenDay = '';
+        try {
+          seenDay = localStorage.getItem('lifeos:backup:conflict-ping') || '';
+        } catch {
+          /* abaikan */
+        }
+        if (seenDay !== day) {
+          try {
+            localStorage.setItem('lifeos:backup:conflict-ping', day);
+          } catch {
+            /* abaikan */
+          }
+          const T = makeTr(dataRef.current.profile.language || 'id');
+          notify(T('bk_conflict_title'));
+        }
+      }
       if (res.status === 'needs_auth') {
         const day = todayYmd();
         let seen = '';
@@ -10863,6 +11021,10 @@ function LifeOsWorkspace() {
     <BusinessView
       currentWs={currentWs}
       onOpenSwitcher={openSwitcher}
+      syncStatus={syncStatus}
+      isGoogle={isGoogle}
+      cloudReady={cloudReady}
+      cloudNeedsAuth={cloudNeedsAuth}
       section={section}
       data={data}
       setData={setData}
@@ -10896,6 +11058,10 @@ function LifeOsWorkspace() {
             derived={derived}
             lang={lang}
             maskBalances={maskBalances}
+            syncStatus={syncStatus}
+            isGoogle={isGoogle}
+            cloudReady={cloudReady}
+            cloudNeedsAuth={cloudNeedsAuth}
             onToggleMask={() => setMaskBalances((prev) => !prev)}
             onNavigate={navigateTab}
             onOpenTx={(tx = null) => setTxModal({ open: true, tx })}
@@ -11247,17 +11413,17 @@ function LifeOsWorkspace() {
             </div>
             <div>
               <span className="text-base font-bold tracking-wider text-life-text block">LIFE OS</span>
-              <span className="text-[10px] uppercase tracking-widest text-life-accent">
+              <span className="text-[11px] uppercase tracking-widest text-life-accent">
                 {lang === 'id' ? 'Edisi Pribadi' : 'Private Edition'}
               </span>
             </div>
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        <nav aria-label={lang === 'id' ? 'Menu samping' : 'Sidebar'} className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
           {NAV_GROUPS.map((group) => (
             <div key={group.labelKey} className="space-y-1">
-              <div className="px-3 text-[10px] font-semibold uppercase tracking-widest text-life-muted/75">
+              <div className="px-3 text-[11px] font-semibold uppercase tracking-widest text-life-muted">
                 {t(group.labelKey)}
               </div>
               {group.items.map((item) => {
@@ -11267,6 +11433,7 @@ function LifeOsWorkspace() {
                   <button
                     key={item.id}
                     onClick={() => navigateTab(item.id)}
+                    aria-current={active ? 'page' : undefined}
                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
                       active
                         ? 'bg-gradient-to-r from-life-surface2 to-life-surface text-life-soft border border-life-accent/50 shadow translate-x-0.5'
@@ -11348,7 +11515,7 @@ function LifeOsWorkspace() {
             <WorkspaceChip current={currentWs} lang={lang} onClick={openSwitcher} className="hidden lg:inline-flex max-w-[200px]" />
             <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-life-surface border border-life-border/40 text-[11px] text-life-muted">
               <Cloud className={`w-3.5 h-3.5 ${isGoogle && syncStatus !== 'synced' ? 'text-[#D9A441]' : 'text-[#87B082]'}`} />
-              {makeTr(lang)(!isGoogle ? 'sync_local' : syncStatus === 'syncing' ? 'sync_syncing' : syncStatus === 'offline' ? 'sync_offline' : syncStatus === 'auth' ? 'sync_auth' : 'sync_google')}
+              {makeTr(lang)(!isGoogle ? 'sync_local' : syncStatus === 'syncing' ? 'sync_syncing' : syncStatus === 'offline' ? 'sync_offline' : syncStatus === 'auth' ? 'sync_auth' : syncStatus === 'conflict' ? 'sync_conflict' : 'sync_google')}
             </span>
 
             <button

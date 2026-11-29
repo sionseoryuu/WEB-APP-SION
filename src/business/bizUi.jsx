@@ -42,7 +42,7 @@ export const Stat = ({ label, value, sub, tone, masked }) => (
     <p className={`text-lg font-bold tabular-nums mt-0.5 truncate ${tone === 'pos' ? 'text-[#87B082]' : tone === 'neg' ? 'text-[#F29B87]' : 'text-life-text'}`}>
       {typeof value === 'number' ? (masked ? 'Rp ••••' : rp(value)) : value}
     </p>
-    {sub && <p className="text-[10px] text-life-muted mt-0.5 truncate">{sub}</p>}
+    {sub && <p className="text-[11px] text-life-muted mt-0.5 truncate">{sub}</p>}
   </div>
 );
 
@@ -54,5 +54,5 @@ export const Row = ({ label, value, bold, indent, tone }) => (
 );
 
 export const SectionLabel = ({ children }) => (
-  <p className="text-[11px] font-semibold uppercase tracking-widest text-life-muted/80 mt-3 mb-1">{children}</p>
+  <p className="text-[11px] font-semibold uppercase tracking-widest text-life-muted mt-3 mb-1">{children}</p>
 );

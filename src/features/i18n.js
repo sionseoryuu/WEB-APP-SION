@@ -107,6 +107,7 @@ const S = {
   sync_syncing: ['Menyinkronkan...', 'Syncing...'],
   sync_offline: ['Offline, akan dikirim nanti', 'Offline, will sync later'],
   sync_auth: ['Perlu masuk ulang ke Google', 'Google sign-in needed'],
+  sync_conflict: ['Ada versi lebih baru di Drive', 'Newer version on Drive'],
   sync_local: ['Tersimpan di perangkat ini', 'Saved on this device'],
   sync_reconnect: ['Sambungkan ulang Google', 'Reconnect Google'],
   lock_forgot_google: ['Verifikasi dengan akun Google Anda untuk mengatur ulang kunci.', 'Verify with your Google account to reset the lock.'],
@@ -166,6 +167,11 @@ const S = {
   bk_auto_on: ['Cadangan otomatis aktif.', 'Automatic backup is on.'], bk_daily: ['Harian', 'Daily'], bk_weekly: ['Mingguan', 'Weekly'],
   bk_needs_auth: ['Google meminta masuk ulang. Ketuk sekali agar cadangan otomatis berlanjut.', 'Google needs you to sign in again. Tap once so automatic backups can continue.'], bk_reauth: ['Masuk ulang & cadangkan', 'Sign in & back up'],
   bk_auto_note: ['Berjalan saat aplikasi dibuka atau aktif; Android tidak mengizinkan aplikasi web berjalan saat benar-benar tertutup.', 'Runs while the app is open or active; Android does not let a web app run when fully closed.'],
+  bk_conflict_title: ['Drive berisi versi yang lebih baru', 'Drive has a newer version'],
+  bk_conflict_msg: ['Google Drive berisi cadangan dari perangkat lain yang belum pernah dilihat perangkat ini. Menimpa akan mengganti versi di Drive. Untuk mengambil versi Drive, pilih Pulihkan.', 'Google Drive holds a backup from another device that this device has not seen. Overwriting replaces the Drive version. To take the Drive version instead, choose Restore.'],
+  bk_overwrite: ['Timpa Drive', 'Overwrite Drive'], bk_later: ['Nanti', 'Later'],
+  bk_conflict_note: ['Cadangan otomatis ditunda: Drive berisi versi lebih baru dari perangkat lain. Pilih Pulihkan untuk memuatnya, atau timpa dengan versi perangkat ini.', 'Automatic backup paused: Drive has a newer version from another device. Choose Restore to load it, or overwrite with this device’s version.'],
+  bk_conflict_skipped: ['Cadangan dibatalkan; Drive tidak diubah.', 'Backup cancelled; Drive was not changed.'],
 
   // anggaran
   budget_alert_toast: ['Anggaran {cat}: {pct}% terpakai', '{cat} budget: {pct}% used'],

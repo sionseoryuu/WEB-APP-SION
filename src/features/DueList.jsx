@@ -13,7 +13,7 @@ export default function DueList({ items, lang, currency, maskBalances, onOpen })
     <div className="space-y-2.5 pt-2 border-t border-life-border/30">
       <h3 className="text-xs uppercase tracking-wider text-life-muted">{tr('cal_due_title')}</h3>
       {items.length === 0 ? (
-        <p className="text-xs text-life-muted/70">{tr('cal_due_none')}</p>
+        <p className="text-xs text-life-muted">{tr('cal_due_none')}</p>
       ) : (
         items.map((it) => {
           const Icon = ICON[it.kind] || Receipt;
@@ -24,7 +24,7 @@ export default function DueList({ items, lang, currency, maskBalances, onOpen })
               <Icon className="w-4 h-4 text-life-accent shrink-0" />
               <span className="flex-1 min-w-0">
                 <span className="block text-xs text-life-text truncate">{it.title}</span>
-                <span className="block text-[10px] text-life-muted">{tr(`cal_kind_${it.kind}`)}{it.paid ? ` • ${tr(it.kind === 'auto_in' || it.kind === 'auto_out' ? 'cal_recorded' : 'cal_paid')}` : ''}</span>
+                <span className="block text-[11px] text-life-muted">{tr(`cal_kind_${it.kind}`)}{it.paid ? ` • ${tr(it.kind === 'auto_in' || it.kind === 'auto_out' ? 'cal_recorded' : 'cal_paid')}` : ''}</span>
               </span>
               <span className={`text-xs font-semibold tabular-nums shrink-0 flex items-center gap-1 ${it.paid ? 'text-life-muted line-through' : incoming ? 'text-[#87B082]' : 'text-life-text'}`}>
                 {it.paid && <CheckCircle2 className="w-3 h-3 text-[#87B082] no-underline" />}
