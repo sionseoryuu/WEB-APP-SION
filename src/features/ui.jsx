@@ -131,6 +131,8 @@ export const ToggleRow = ({ label, hint, checked, onChange, disabled }) => (
       <span className="block text-sm text-life-text">{label}</span>
       {hint && <span className="block text-[11px] text-life-muted">{hint}</span>}
     </span>
+    {/* Area sentuh 44px (aturan CSS tombol mobile min-height 44px) dipisah dari gambar switch,
+        supaya trek 44x24 tidak melar menjadi lingkaran. */}
     <button
       type="button"
       role="switch"
@@ -138,9 +140,11 @@ export const ToggleRow = ({ label, hint, checked, onChange, disabled }) => (
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${checked ? 'bg-life-accent' : 'bg-life-border/60'}`}
+      className="relative flex items-center justify-center w-14 h-11 shrink-0"
     >
-      <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-life-bg transition-transform ${checked ? 'translate-x-5' : ''}`} />
+      <span aria-hidden="true" className={`relative block w-11 h-6 rounded-full transition-colors ${checked ? 'bg-life-accent' : 'bg-life-border/60'}`}>
+        <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full transition-transform ${checked ? 'translate-x-5 bg-life-bg' : 'bg-life-muted'}`} />
+      </span>
     </button>
   </div>
 );

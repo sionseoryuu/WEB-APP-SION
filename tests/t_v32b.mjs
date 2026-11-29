@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+let ok = 0, bad = 0;
+const t = (name, c) => { if (c) ok++; else { bad++; console.error('GAGAL:', name); } };
+const ui = fs.readFileSync('src/features/ui.jsx', 'utf8');
+const app = fs.readFileSync('src/App.jsx', 'utf8');
+const stock = fs.readFileSync('src/business/BizStock.jsx', 'utf8');
+const sw = ui.slice(ui.indexOf('role="switch"'), ui.indexOf('</button>', ui.indexOf('role="switch"')));
+t('switch: tombol area sentuh h-11, bukan trek w-11 h-6 langsung', /className="[^"]*w-14 h-11/.test(sw) && !/<button[^>]*w-11 h-6/.test(sw));
+t('switch: trek w-11 h-6 ada di span dalam', /<span[^>]*w-11 h-6 rounded-full/.test(sw));
+t('ConfirmDialog memakai onTop', /<Modal open=\{open\} onClose=\{onCancel\}[^>]*onTop>/.test(app));
+t('ModalInner onTop -> z-[70] + createPortal', app.includes("onTop ? 'z-[70]'") && app.includes('createPortal(node, document.body)'));
+t('App mengimpor createPortal', app.includes("import { createPortal } from 'react-dom'"));
+t('hapus produk melepas tautan hppRecords', stock.includes("productId: ''") && stock.includes('hppRecords'));
+console.log(`${ok}/${ok + bad} pemeriksaan v32b lulus`);
+process.exit(bad ? 1 : 0);

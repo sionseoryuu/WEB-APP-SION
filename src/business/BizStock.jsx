@@ -79,11 +79,26 @@ export default function BizStock({ data, setData, notify, askConfirm, lang, mask
     notify(L('Stok disesuaikan', 'Stock adjusted'));
   };
 
-  const remove = (p) =>
-    askConfirm(L('Hapus Produk', 'Delete Product'), L(`Hapus "${p.name}"? Riwayat penjualan tetap tersimpan.`, `Delete "${p.name}"?`), () => {
-      setData((prev) => ({ ...prev, products: bizData(prev).products.filter((x) => x.id !== p.id) }));
-      setForm(null);
-    });
+  const remove = (p) => {
+    const linked = (Array.isArray(data.hppRecords) ? data.hppRecords : []).filter((r) => r.productId === p.id).length;
+    askConfirm(
+      L('Hapus Produk', 'Delete Product'),
+      L(
+        `Hapus "${p.name}"? Riwayat penjualan tetap tersimpan.${linked ? ` ${linked} perhitungan HPP yang tertaut akan dilepas dari produk ini (perhitungannya tidak dihapus).` : ''}`,
+        `Delete "${p.name}"? Sales history is kept.${linked ? ` ${linked} linked COGM calculation(s) will be unlinked (not deleted).` : ''}`
+      ),
+      () => {
+        setData((prev) => ({
+          ...prev,
+          products: bizData(prev).products.filter((x) => x.id !== p.id),
+          // Lepas tautan HPP agar tidak menunjuk produk yang sudah tidak ada
+          ...(Array.isArray(prev.hppRecords) ? { hppRecords: prev.hppRecords.map((r) => (r.productId === p.id ? { ...r, productId: '' } : r)) } : {}),
+        }));
+        setForm(null);
+        notify(L('Produk dihapus', 'Product deleted'));
+      }
+    );
+  };
 
   const F = form;
   const set = (k, v) => setForm({ ...F, [k]: v });

@@ -43,3 +43,9 @@ Dipindah: `HANDOFF_V31.md` → `docs/history/`.
 3. Ekspor perhitungan HPP ke PDF/Excel/bagikan teks (`shareText` di `bizUi.jsx`).
 4. BOP dialokasikan per jam kerja/mesin (tarif BOP) bila pemilik butuh.
 5. Tampilkan HPP di Laporan bila jurnal produksi sudah ada.
+
+## v32.1 — Perbaikan dari screenshot HP (form Ubah Produk)
+- **Switch "Lacak stok" tampak seperti lingkaran besar**: aturan mobile `button { min-height: 44px }` di `index.css` melarutkan tombol `w-11 h-6` jadi 44×44. `ToggleRow` (`ui.jsx`) kini memisahkan area sentuh (`w-14 h-11`) dari gambar trek (`w-11 h-6` di `<span>` dalam). Berlaku untuk semua switch (Karyawan aktif, Notifikasi, Keamanan).
+- **Tombol Hapus "tidak berbuat apa-apa"**: dialog konfirmasi (`ConfirmDialog` di `App.jsx`) dirender di pohon aplikasi dengan `z-50`, sedangkan `Sheet` di-portal ke `<body>` — sehingga Sheet menutupi dialog. `Modal` kini punya prop `onTop` (portal + `z-[70]`), dipakai `ConfirmDialog`.
+- **Logika hapus produk**: perhitungan HPP yang tertaut (`hppRecords[].productId`) kini dilepas (`productId: ''`) agar tidak menunjuk produk yang sudah hilang; pesan konfirmasi menyebut jumlahnya; ada notifikasi "Produk dihapus".
+- Tes baru `tests/t_v32b.mjs`. `npm test` 28/28, esbuild bersih. Belum diverifikasi di perangkat/`vite build`.

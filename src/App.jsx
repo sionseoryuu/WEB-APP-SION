@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef, useId } from 'react';
+import { createPortal } from 'react-dom';
 import {
   LayoutDashboard,
   Wallet,
@@ -1219,21 +1220,21 @@ const ProgressBar = ({ value, max = 100, tone = 'bronze', height = 'h-2' }) => {
   );
 };
 
-const Modal = ({ open, onClose, title, subtitle, children, maxWidth = 'max-w-lg' }) => {
+const Modal = ({ open, onClose, title, subtitle, children, maxWidth = 'max-w-lg', onTop = false }) => {
   if (!open) return null;
   return (
-    <ModalInner onClose={onClose} title={title} subtitle={subtitle} maxWidth={maxWidth}>
+    <ModalInner onClose={onClose} title={title} subtitle={subtitle} maxWidth={maxWidth} onTop={onTop}>
       {children}
     </ModalInner>
   );
 };
 
-const ModalInner = ({ onClose, title, subtitle, children, maxWidth }) => {
+const ModalInner = ({ onClose, title, subtitle, children, maxWidth, onTop = false }) => {
   const ref = useRef(null);
   const titleId = useId();
   useDialogBehavior({ open: true, onClose, ref });
-  return (
-    <div ref={ref} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+  const node = (
+    <div ref={ref} className={`fixed inset-0 ${onTop ? 'z-[70]' : 'z-50'} flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div
         className={`w-full ${maxWidth} rounded-t-3xl sm:rounded-2xl bg-life-surface border border-life-border/70 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col life-motion-enter`}
       >
@@ -1254,10 +1255,13 @@ const ModalInner = ({ onClose, title, subtitle, children, maxWidth }) => {
       </div>
     </div>
   );
+  // Dialog `onTop` (konfirmasi) dirender lewat portal ke <body> setelah Sheet (yang juga portal),
+  // jika tidak ia tertutup lembar form dan tombol Hapus tampak "tidak berbuat apa-apa".
+  return onTop && typeof document !== 'undefined' ? createPortal(node, document.body) : node;
 };
 
 const ConfirmDialog = ({ open, title, message, confirmLabel = 'Delete', cancelLabel = 'Cancel', onConfirm, onCancel }) => (
-  <Modal open={open} onClose={onCancel} title={title} maxWidth="max-w-md">
+  <Modal open={open} onClose={onCancel} title={title} maxWidth="max-w-md" onTop>
     <p className="text-sm text-life-soft/90 leading-relaxed">{message}</p>
     <div className="flex items-center justify-end gap-3 pt-3">
       <Button variant="secondary" onClick={onCancel}>
