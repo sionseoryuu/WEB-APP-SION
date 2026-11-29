@@ -1,0 +1,20 @@
+// v22: code-splitting / React.lazy regression checks.
+import fs from 'node:fs';
+import path from 'node:path';
+const root = path.resolve(new URL('..', import.meta.url).pathname);
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+let pass = 0, fail = 0;
+const ok = (name, cond) => { cond ? pass++ : fail++; console.log(`${cond ? 'OK  ' : 'GAGAL'} ${name}`); };
+const app = read('src/App.jsx');
+const pkg = JSON.parse(read('package.json'));
+ok('React.lazy tersedia di App', /\blazy\b/.test(app) && /Suspense/.test(app));
+ok('screen modules memakai lazy import', /lazy\(\(\) => import\('\.\/ewallet\/HomeView\.jsx'\)\)/.test(app) && /lazy\(\(\) => import\('\.\/business\/BusinessView\.jsx'\)\)/.test(app));
+ok('settings/recovery modules memakai lazy import', /RecoverySettings/.test(app) && /lazy\(\(\) => import\('\.\/features\/RecoverySettings\.jsx'\)\)/.test(app));
+ok('named WeeklyModal tetap diload secara lazy', /WeeklyModal = lazy/.test(app) && /WeeklyModal/.test(app));
+ok('WorkspaceSheet dan WorkspaceChip tetap tersedia', /WorkspaceSheet = lazy/.test(app) && /WorkspaceChip = lazy/.test(app));
+ok('fallback punya accessible loading status', /role="status"/.test(app) && /Memuat tampilan/.test(app));
+ok('fallback memakai skeleton visual', /animate-pulse/.test(app));
+ok('build script tetap tersedia', pkg.scripts?.build === 'vite build');
+ok('v22 test file tersedia', fs.existsSync(path.join(root, 'tests/t_v22.mjs')));
+console.log(`\n${pass} lulus, ${fail} gagal`);
+process.exit(fail ? 1 : 0);

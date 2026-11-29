@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "assets": 0,
+  "totalBytes": 0,
+  "largestBytes": 0,
+  "note": "Run npm run perf:baseline after the first verified production build to establish a real browser/deployment baseline."
+}

@@ -28,7 +28,7 @@ const rejects = async (fn, re) => { try { await fn(); return false; } catch (e) 
   const calls = [];
   net.fetch = async (url, init = {}) => {
     calls.push(`${init.method || 'GET'} ${url}`);
-    if (url.includes('/drive/v3/files?q=')) return jsonRes(200, { files: [{ id: 'f1', modifiedTime: '2026-11-29T10:00:00.000Z' }] });
+    if (url.includes('/drive/v3/files?q=')) return jsonRes(200, { files: [{ id: 'f1', modifiedTime: '2026-11-29T10:00:00.000Z', headRevisionId: 'r1' }] });
     return jsonRes(200, { modifiedTime: '2026-11-29T11:00:00.000Z' });
   };
   const r = await rejects(() => backupToDrive({ a: 1 }, { interactive: false, expectModified: '2026-11-29T09:00:00.000Z' }), /drive_conflict/);
@@ -41,7 +41,7 @@ const rejects = async (fn, re) => { try { await fn(); return false; } catch (e) 
   net.fetch = async (url, init = {}) => {
     calls.push(init.method || 'GET');
     if (url.includes('/drive/v3/files?q=')) return jsonRes(200, { files: [{ id: 'f1', modifiedTime: '2026-11-29T10:00:00.000Z' }] });
-    return jsonRes(200, { modifiedTime: '2026-11-29T10:05:00.000Z' });
+    return jsonRes(200, { modifiedTime: '2026-11-29T10:05:00.000Z', headRevisionId: 'r2' });
   };
   const t = await backupToDrive({ a: 1 }, { interactive: false, expectModified: '2026-11-29T10:00:00.000Z' });
   ok('waktu sama -> PATCH berjalan', calls.includes('PATCH') && t === '2026-11-29T10:05:00.000Z');
@@ -128,7 +128,7 @@ const rejects = async (fn, re) => { try { await fn(); return false; } catch (e) 
   let created = false;
   net.fetch = async (url, init = {}) => {
     const m = init.method || 'GET';
-    if (m === 'GET' && url.includes('/drive/v3/files?q=') && url.includes('fields=files(id,modifiedTime)')) {
+    if (m === 'GET' && url.includes('/drive/v3/files?q=') && url.includes('fields=files(id,modifiedTime,headRevisionId)')) {
       await Promise.resolve();
       return jsonRes(200, { files: created ? [{ id: 'new1', modifiedTime: '2026-11-29T13:00:00.000Z' }] : [] });
     }
@@ -146,7 +146,7 @@ const rejects = async (fn, re) => { try { await fn(); return false; } catch (e) 
   net.fetch = async (url, init = {}) => {
     const m = init.method || 'GET';
     calls.push(`${m} ${url.split('?')[0].split('/files')[1] || ''}`);
-    if (m === 'GET' && url.includes('fields=files(id,modifiedTime)')) return jsonRes(200, { files: [] });
+    if (m === 'GET' && url.includes('fields=files(id,modifiedTime,headRevisionId)')) return jsonRes(200, { files: [] });
     if (m === 'GET') return jsonRes(200, { files: [{ id: 'mine', createdTime: '2026-11-29T14:00:02.000Z' }, { id: 'theirs', createdTime: '2026-11-29T14:00:01.000Z' }] });
     if (m === 'POST') return jsonRes(200, { id: 'mine', modifiedTime: '2026-11-29T14:00:02.000Z' });
     return jsonRes(200, {});
@@ -160,13 +160,26 @@ const rejects = async (fn, re) => { try { await fn(); return false; } catch (e) 
   net.fetch = async (url, init = {}) => {
     const m = init.method || 'GET';
     calls.push(m);
-    if (m === 'GET' && url.includes('fields=files(id,modifiedTime)')) return jsonRes(200, { files: [] });
+    if (m === 'GET' && url.includes('fields=files(id,modifiedTime,headRevisionId)')) return jsonRes(200, { files: [] });
     if (m === 'GET') return jsonRes(200, { files: [{ id: 'theirs', createdTime: '2026-11-29T15:00:02.000Z' }, { id: 'mine', createdTime: '2026-11-29T15:00:01.000Z' }] });
     if (m === 'POST') return jsonRes(200, { id: 'mine', modifiedTime: '2026-11-29T15:00:01.000Z' });
     return jsonRes(200, {});
   };
   const t = await backupToDrive({ a: 1 }, { interactive: false, wsId: 'cd34' });
   ok('file ganda: yang lebih dulu dibuat dipertahankan (tanpa DELETE)', t === '2026-11-29T15:00:01.000Z' && !calls.includes('DELETE'));
+}
+
+
+// 14. Revision Drive berbeda -> konflik walau modifiedTime tidak lebih baru
+{
+  const calls = [];
+  net.fetch = async (url, init = {}) => {
+    calls.push(init.method || 'GET');
+    if (url.includes('/drive/v3/files?q=')) return jsonRes(200, { files: [{ id: 'f1', modifiedTime: '2026-11-29T16:00:00.000Z', headRevisionId: 'remote-r2' }] });
+    return jsonRes(200, { modifiedTime: '2026-11-29T16:00:00.000Z', headRevisionId: 'remote-r3' });
+  };
+  const r = await rejects(() => backupToDrive({ a: 1 }, { interactive: false, expectModified: '2026-11-29T16:00:00.000Z', expectRevision: 'local-r1' }), /drive_conflict/);
+  ok('revision berbeda -> drive_conflict walau waktu sama', r && !calls.includes('PATCH'));
 }
 
 console.log(`\n${pass} lulus, ${fail} gagal`);

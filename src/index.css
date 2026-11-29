@@ -92,7 +92,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 }
 
 /* Shared polish primitives keep spacing and feedback consistent without changing data/UI structure. */
-.life-page { width: 100%; max-width: var(--life-content-max); margin-inline: auto; }
+:where(.life-page) { width: 100%; max-width: var(--life-content-max); margin-inline: auto; }
 .life-section { display: flex; flex-direction: column; gap: var(--life-space-4); }
 .life-section + .life-section { margin-top: var(--life-space-6); }
 .life-ui-label { font-size: 0.75rem; line-height: 1rem; font-weight: 600; letter-spacing: 0.01em; }
@@ -145,4 +145,26 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .life-skeleton::after { animation: none; }
   .life-press { transition: none; }
+}
+
+
+/* ==========================================================================
+   v31 Responsive Tidy-up (desktop + mobile)
+   ========================================================================== */
+/* Tombol ikon header: kotak 44px di mobile (bukan persegi panjang tinggi). */
+@media (max-width: 640px) {
+  .life-header-icon { min-width: 44px; }
+}
+
+/* Beranda desktop: dua kolom. Kartu penting memenuhi lebar; grafik 7 hari
+   dan kategori teratas berdampingan (.life-half). Mobile tetap satu kolom. */
+@media (min-width: 1024px) {
+  .life-home-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--life-space-5);
+    align-items: stretch;
+  }
+  .life-home-grid > * { grid-column: 1 / -1; margin-top: 0 !important; }
+  .life-home-grid > .life-half { grid-column: auto; }
 }

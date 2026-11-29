@@ -168,7 +168,7 @@ async function api(token, url, init = {}) {
 
 async function findFile(token, wsId = activeWs) {
   const q = nameQuery(wsId);
-  const res = await api(token, `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,modifiedTime)&orderBy=modifiedTime desc`);
+  const res = await api(token, `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,modifiedTime,headRevisionId)&orderBy=modifiedTime desc`);
   const json = await res.json();
   return json.files?.[0] || null;
 }
@@ -211,7 +211,7 @@ export async function loadCloud(interactive = false, wsId = activeWs) {
   const res = await api(token, `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
   const data = await res.json();
   setSeen(wsId, file.modifiedTime);
-  return { data, modifiedTime: file.modifiedTime };
+  return { data, modifiedTime: file.modifiedTime, revisionId: file.headRevisionId || '' };
 }
 
 // Antrean per ruang kerja: dua unggahan dalam satu tab tidak boleh berjalan bersamaan,
@@ -257,15 +257,16 @@ async function settleDuplicates(token, wsId, ownId) {
 // (ditulis perangkat lain), unggahan dibatalkan dengan galat 'drive_conflict' agar tidak menimpa diam-diam.
 // strict: file sudah ada di Drive padahal perangkat ini belum pernah melihatnya (expectModified kosong) juga dianggap konflik.
 // force: pengguna sudah memilih menimpa Drive dengan versi perangkat ini -- lewati pemeriksaan konflik.
-export function backupToDrive(data, { interactive = true, wsId = activeWs, expectModified = '', strict = false, force = false } = {}) {
+export function backupToDrive(data, { interactive = true, wsId = activeWs, expectModified = '', expectRevision = '', strict = false, force = false, returnMeta = false } = {}) {
   return withLock(wsId, async () => {
     const token = await getToken(interactive);
     const body = JSON.stringify(data);
     const existing = await findFile(token, wsId);
     if (existing) {
       if (!force) {
-        if (expectModified && new Date(existing.modifiedTime) > new Date(expectModified)) throw new Error('drive_conflict');
-        if (!expectModified && strict) throw new Error('drive_conflict');
+        if (expectRevision && existing.headRevisionId && existing.headRevisionId !== expectRevision) throw new Error('drive_conflict');
+        if (!expectRevision && expectModified && new Date(existing.modifiedTime) > new Date(expectModified)) throw new Error('drive_conflict');
+        if (!expectRevision && !expectModified && strict) throw new Error('drive_conflict');
       }
       const up = await api(token, `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=media&fields=modifiedTime`, {
         method: 'PATCH',
@@ -274,14 +275,14 @@ export function backupToDrive(data, { interactive = true, wsId = activeWs, expec
       }).then((r) => r.json().catch(() => ({})));
       const t = up.modifiedTime || new Date().toISOString();
       setSeen(wsId, t);
-      return t;
+      return returnMeta ? { modifiedTime: t, revisionId: up.headRevisionId || '' } : t;
     }
     const boundary = 'lifeos' + Math.random().toString(36).slice(2);
     const meta = JSON.stringify({ name: fileNameFor(wsId), mimeType: 'application/json' });
     const multipart =
       `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n` +
       `--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
-    const created = await api(token, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime', {
+    const created = await api(token, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime,headRevisionId', {
       method: 'POST',
       headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
       body: multipart,
@@ -289,7 +290,7 @@ export function backupToDrive(data, { interactive = true, wsId = activeWs, expec
     if (await settleDuplicates(token, wsId, created.id)) throw new Error('drive_conflict');
     const t = created.modifiedTime || new Date().toISOString();
     setSeen(wsId, t);
-    return t;
+    return returnMeta ? { modifiedTime: t, revisionId: created.headRevisionId || '' } : t;
   });
 }
 
@@ -300,7 +301,7 @@ export async function restoreFromDrive(wsId = activeWs) {
   const res = await api(token, `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
   const data = await res.json();
   setSeen(wsId, file.modifiedTime);
-  return { data, modifiedTime: file.modifiedTime };
+  return { data, modifiedTime: file.modifiedTime, revisionId: file.headRevisionId || '' };
 }
 
 // Semua ruang kerja milik pengguna di Drive: [{ id, data, modifiedTime }]

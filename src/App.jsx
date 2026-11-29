@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect, useRef, useId } from 'react';
+import React, { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef, useId } from 'react';
 import {
   LayoutDashboard,
   Wallet,
@@ -79,27 +79,12 @@ import {
   MessageSquare,
   User,
 } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  ComposedChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  Cell,
-  PieChart as RePieChart,
-  Pie,
-} from 'recharts';
-import ThemeSettings from './ThemeSettings.jsx';
-import DriveBackup from './DriveBackup.jsx';
-import HomeView from './ewallet/HomeView.jsx';
-import ActivityView from './ewallet/ActivityView.jsx';
-import ProfileView from './ewallet/ProfileView.jsx';
+import { ResponsiveContainer, AreaChart, Area, BarChart, Bar, ComposedChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Cell, RePieChart, Pie } from './features/lazyRecharts.jsx';
+const ThemeSettings = lazy(() => import('./ThemeSettings.jsx'));
+const DriveBackup = lazy(() => import('./DriveBackup.jsx'));
+const HomeView = lazy(() => import('./ewallet/HomeView.jsx'));
+const ActivityView = lazy(() => import('./ewallet/ActivityView.jsx'));
+const ProfileView = lazy(() => import('./ewallet/ProfileView.jsx'));
 import { BottomNav, MenuSheet } from './ewallet/parts.jsx';
 import { parseQris, guessCategory, catName } from './ewallet/helpers.js';
 import { Star, Lock, BellRing } from 'lucide-react';
@@ -112,25 +97,34 @@ import { dueItemsForMonth } from './features/calendarItems.js';
 import { buildReminders, loadNotifPrefs, saveNotifPrefs, syncReminders, cancelAllReminders, notifyNow, onNotificationTap, requestPermission } from './features/notify.js';
 import { loadLock, saveLock, DEFAULT_LOCK } from './features/appLock.js';
 import { loadAutoPrefs, runAutoBackup } from './features/autoBackup.js';
-import LockScreen from './features/LockScreen.jsx';
-import OnboardingFlow from './features/Onboarding.jsx';
-import BusinessView from './business/BusinessView.jsx';
-import { withBizCategories, DEFAULT_POS } from './business/bizLogic.js';
-import RecurringView from './features/RecurringView.jsx';
-import FinanceOverview from './features/FinanceOverview.jsx';
-import TemplatesView from './features/TemplatesView.jsx';
-import NotificationSettings from './features/NotificationSettings.jsx';
-import SecuritySettings from './features/SecuritySettings.jsx';
-import RecoverySettings from './features/RecoverySettings.jsx';
-import SearchModal from './features/SearchModal.jsx';
-import ExportModal from './features/ExportModal.jsx';
-import DueList from './features/DueList.jsx';
-import { WeeklyModal } from './features/WeeklySummary.jsx';
-import { decodeCode, loadImage } from './ewallet/qrScan.js';
-import { ocrReceiptImage, parseReceipt, reconcileRows, receiptToJpeg, OCR_BUILD } from './ewallet/receiptOcr.js';
+const LockScreen = lazy(() => import('./features/LockScreen.jsx'));
+const OnboardingFlow = lazy(() => import('./features/Onboarding.jsx'));
+const BusinessView = lazy(() => import('./business/BusinessView.jsx'));
+import { effectiveBudgets, createInitialState, createEmptyState, createWorkspaceFromSetup } from './features/dataModel.js';
+import { buildFinanceDerived } from './features/finance/index.js';
+import { loadSavedWorkspace, acctStoreKey, wsStoreKey, readStoredJson, deriveWorkspaceKey, hashPasswordClient, verifyPasswordClient } from './features/storage.js';
+import { readWorkspaceScoped, writeWorkspaceScoped, clearWorkspaceScoped } from './features/workspaceIsolation.js';
+const RecurringView = lazy(() => import('./features/RecurringView.jsx'));
+const FinanceOverview = lazy(() => import('./features/FinanceOverview.jsx'));
+const TemplatesView = lazy(() => import('./features/TemplatesView.jsx'));
+const NotificationSettings = lazy(() => import('./features/NotificationSettings.jsx'));
+const SecuritySettings = lazy(() => import('./features/SecuritySettings.jsx'));
+const RecoverySettings = lazy(() => import('./features/RecoverySettings.jsx'));
+const SearchModal = lazy(() => import('./features/SearchModal.jsx'));
+const ExportModal = lazy(() => import('./features/ExportModal.jsx'));
+const DueList = lazy(() => import('./features/DueList.jsx'));
+const WeeklyModal = lazy(() => import('./features/WeeklySummary.jsx').then((m) => ({ default: m.WeeklyModal })));
+let qrScanPromise;
+const loadQrScan = () => (qrScanPromise ||= import('./ewallet/qrScan.js'));
+
+const OCR_BUILD = 'OCR v3 (crop + angka)';
+let receiptOcrPromise;
+const loadReceiptOcr = () => (receiptOcrPromise ||= import('./ewallet/receiptOcr.js'));
+
 import { aiParseReceipt, aiEnabled } from './ewallet/receiptAi.js';
 import { signInWithGoogle, forgetDriveToken, loadCloud, peekCloud, backupToDrive, listCloudWorkspaces, setActiveWs, deleteCloudWorkspace, getSeen } from './driveSync.js';
-import WorkspaceSheet, { WorkspaceChip } from './features/WorkspaceSwitcher.jsx';
+const WorkspaceSheet = lazy(() => import('./features/WorkspaceSwitcher.jsx').then((m) => ({ default: m.default })));
+const WorkspaceChip = lazy(() => import('./features/WorkspaceSwitcher.jsx').then((m) => ({ default: m.WorkspaceChip })));
 import {
   MAIN_WS, keyFor, baseOf, newWsId, typeOf, entryFromData, readRegistry, writeRegistry, upsert, mergeRegistry, pickWorkspace, lastWsKey, wsRegKey, planDelete,
 } from './features/workspaces.js';
@@ -140,94 +134,6 @@ import { isValidBackup, impactSummary, impactText } from './features/restoreGuar
 // Alias: di dalam LifeOsWorkspace sudah ada `askConfirm` lokal (title, message, onConfirm) yang akan menimpa impor ini.
 import { askPassphrase, askConfirm as askDialog } from './features/dialog.jsx';
 import { useDialogBehavior } from './features/useDialogBehavior.js';
-
-// Persistensi lokal (offline-first)
-const STORAGE_KEY = 'lifeos:workspace:v1';
-function loadSavedWorkspace() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-// Akun lokal (per perangkat): data tiap akun disimpan terpisah agar tidak saling menimpa
-const acctStoreKey = (k) => `lifeos:acct:${k}`;
-const wsStoreKey = (k) => `lifeos:ws:${k}`;
-function readStoredJson(k) {
-  try {
-    return JSON.parse(localStorage.getItem(k) || 'null');
-  } catch {
-    return null;
-  }
-}
-
-function deriveWorkspaceKey(email) {
-  const normalized = String(email || 'guest').trim().toLowerCase();
-  let hash = 0;
-  for (let i = 0; i < normalized.length; i += 1) {
-    hash = (hash << 5) - hash + normalized.charCodeAt(i);
-    hash |= 0;
-  }
-  return `ws_${Math.abs(hash).toString(36)}_${normalized.replace(/[^a-z0-9]/g, '_')}`;
-}
-
-// Local-only password verifier. PBKDF2 slows offline guessing; this is NOT
-// server authentication or a security boundary (the app and data remain client-side).
-function legacyPasswordHash(raw) {
-  let h = 2166136261;
-  const str = String(raw || '');
-  for (let i = 0; i < str.length; i += 1) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 0).toString(16);
-}
-
-const PASSWORD_KDF_ITERATIONS = 310000;
-const toBase64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
-const fromBase64 = (value) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
-
-async function hashPasswordClient(raw) {
-  if (!globalThis.crypto?.subtle || !globalThis.crypto?.getRandomValues) {
-    throw new Error('secure_password_storage_unavailable');
-  }
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const material = await crypto.subtle.importKey(
-    'raw', new TextEncoder().encode(String(raw)), 'PBKDF2', false, ['deriveBits']
-  );
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt, iterations: PASSWORD_KDF_ITERATIONS, hash: 'SHA-256' },
-    material, 256
-  );
-  return `pbkdf2-sha256$${PASSWORD_KDF_ITERATIONS}$${toBase64(salt)}$${toBase64(bits)}`;
-}
-
-async function verifyPasswordClient(raw, encoded) {
-  if (!encoded) return false;
-  if (!String(encoded).startsWith('pbkdf2-sha256$')) {
-    return legacyPasswordHash(raw) === encoded;
-  }
-  if (!globalThis.crypto?.subtle) return false;
-  try {
-    const [, iterationsText, saltText, expectedText] = String(encoded).split('$');
-    const iterations = Number(iterationsText);
-    if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) return false;
-    const material = await crypto.subtle.importKey(
-      'raw', new TextEncoder().encode(String(raw)), 'PBKDF2', false, ['deriveBits']
-    );
-    const actual = await crypto.subtle.deriveBits(
-      { name: 'PBKDF2', salt: fromBase64(saltText), iterations, hash: 'SHA-256' },
-      material, 256
-    );
-    const a = new Uint8Array(actual);
-    const b = fromBase64(expectedText);
-    return a.length === b.length && a.every((value, index) => value === b[index]);
-  } catch {
-    return false;
-  }
-}
 
 // ============================================================================
 // 1. BILINGUAL DICTIONARY (BAHASA INDONESIA & ENGLISH)
@@ -826,15 +732,6 @@ const TODAY_STR = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(
 const CURRENT_MONTH = TODAY_STR.slice(0, 7);
 
 // Anggaran berlaku berkelanjutan: pakai anggaran terbaru per kategori yang bulannya <= bulan terpilih
-function effectiveBudgets(budgets = [], month) {
-  const byCat = {};
-  budgets.forEach((b) => {
-    if (!b.month || b.month > month) return;
-    if (!byCat[b.category] || b.month > byCat[b.category].month) byCat[b.category] = b;
-  });
-  return Object.values(byCat);
-}
-
 const DEFAULT_EXPENSE_CATEGORIES = [
   'Housing & Utilities',
   'Dining & Coffee',
@@ -925,674 +822,6 @@ const NAV_GROUPS = [
 // ============================================================================
 // 3. INITIAL APPLICATION DATA & EMPTY TEMPLATE
 // ============================================================================
-
-const createInitialState = () => ({
-  profile: {
-    name: 'Alexander Vance',
-    role: 'Executive Workspace',
-    currency: 'Rp',
-    language: 'id',
-  },
-  accounts: [
-    {
-      id: 'acc-1',
-      name: 'BCA Prioritas Utama',
-      type: 'Checking',
-      institution: 'Bank Central Asia',
-      initialBalance: 18500000,
-      lastFour: '4821',
-    },
-    {
-      id: 'acc-2',
-      name: 'Brankas Tabungan & RDPU',
-      type: 'Savings',
-      institution: 'Mandiri & Bibit',
-      initialBalance: 45000000,
-      lastFour: '9104',
-    },
-    {
-      id: 'acc-3',
-      name: 'Kartu Kredit Platinum',
-      type: 'Credit',
-      institution: 'Atelier Credit',
-      initialBalance: -1250000,
-      lastFour: '3309',
-    },
-    {
-      id: 'acc-4',
-      name: 'Dompet Tunai & QRIS',
-      type: 'Cash',
-      institution: 'Physical & E-Wallet',
-      initialBalance: 1450000,
-      lastFour: 'CASH',
-    },
-  ],
-  customExpenseCategories: [],
-  customIncomeCategories: [],
-  transactions: [
-    {
-      id: 'tx-h1',
-      type: 'income',
-      amount: 16500000,
-      date: '2026-09-28',
-      category: 'Primary Salary',
-      description: 'Gaji Bulanan & Tunjangan',
-      accountId: 'acc-1',
-      paymentMethod: 'Direct Deposit',
-      notes: 'Payroll September',
-    },
-    {
-      id: 'tx-h2',
-      type: 'expense',
-      amount: 6400000,
-      date: '2026-09-19',
-      category: 'Housing & Utilities',
-      description: 'Sewa Apartemen & Internet',
-      accountId: 'acc-1',
-      paymentMethod: 'Bank Transfer',
-      notes: '',
-    },
-    {
-      id: 'tx-h3',
-      type: 'income',
-      amount: 17200000,
-      date: '2026-10-28',
-      category: 'Primary Salary',
-      description: 'Gaji Bulanan & Bonus Proyek',
-      accountId: 'acc-1',
-      paymentMethod: 'Direct Deposit',
-      notes: '',
-    },
-    {
-      id: 'tx-h4',
-      type: 'expense',
-      amount: 7100000,
-      date: '2026-10-15',
-      category: 'Transport & Travel',
-      description: 'Tiket Perjalanan & Hotel',
-      accountId: 'acc-3',
-      paymentMethod: 'Credit Card',
-      notes: '',
-    },
-    {
-      id: 'tx-1',
-      type: 'income',
-      amount: 16500000,
-      date: '2026-11-01',
-      category: 'Primary Salary',
-      description: 'Gaji Eksekutif November',
-      accountId: 'acc-1',
-      paymentMethod: 'Direct Deposit',
-      notes: 'Transfer masuk utama',
-    },
-    {
-      id: 'tx-2',
-      type: 'expense',
-      amount: 3800000,
-      date: '2026-11-03',
-      category: 'Housing & Utilities',
-      description: 'Hunian, Listrik & Fiber Optik',
-      accountId: 'acc-1',
-      paymentMethod: 'Bank Transfer',
-      notes: 'Termasuk listrik token & internet 300Mbps',
-    },
-    {
-      id: 'tx-3',
-      type: 'transfer',
-      amount: 3500000,
-      date: '2026-11-05',
-      category: 'Vault Allocation',
-      description: 'Alokasi Dana Cadangan Bulanan',
-      accountId: 'acc-1',
-      toAccountId: 'acc-2',
-      paymentMethod: 'Internal Ledger Transfer',
-      notes: 'Auto-allocation ke brankas',
-    },
-    {
-      id: 'tx-4',
-      type: 'expense',
-      amount: 780000,
-      date: '2026-11-09',
-      category: 'Groceries',
-      description: 'Belanja Bahan Makanan & Buah Segar',
-      accountId: 'acc-3',
-      paymentMethod: 'QRIS / Card',
-      notes: 'Kebutuhan dapur mingguan',
-    },
-    {
-      id: 'tx-5',
-      type: 'income',
-      amount: 4200000,
-      date: '2026-11-14',
-      category: 'Consulting & Advisory',
-      description: 'Fee Konsultasi Arsitektur Sistem',
-      accountId: 'acc-1',
-      paymentMethod: 'Wire Settlement',
-      notes: 'Sprint Q4',
-    },
-    {
-      id: 'tx-6',
-      type: 'expense',
-      amount: 450000,
-      date: '2026-11-18',
-      category: 'Software & Subscriptions',
-      description: 'Cloud Hosting & Design Suite',
-      accountId: 'acc-3',
-      paymentMethod: 'Credit Card',
-      notes: '',
-    },
-    {
-      id: 'tx-7',
-      type: 'expense',
-      amount: 620000,
-      date: '2026-11-21',
-      category: 'Dining & Coffee',
-      description: 'Makan Malam Klien & Biji Kopi Arabika',
-      accountId: 'acc-3',
-      paymentMethod: 'Credit Card',
-      notes: '',
-    },
-    {
-      id: 'tx-8',
-      type: 'expense',
-      amount: 490000,
-      date: '2026-11-24',
-      category: 'Health & Wellness',
-      description: 'Membership Gym & Fisioterapi',
-      accountId: 'acc-1',
-      paymentMethod: 'Debit Card',
-      notes: '',
-    },
-    {
-      id: 'tx-9',
-      type: 'expense',
-      amount: 215000,
-      date: '2026-11-26',
-      category: 'Groceries',
-      description: 'Restock Kopi & Kebutuhan Harian',
-      accountId: 'acc-4',
-      paymentMethod: 'QRIS',
-      notes: '',
-    },
-  ],
-  budgets: [
-    { id: 'bud-1', category: 'Housing & Utilities', limit: 4200000, month: '2026-11' },
-    { id: 'bud-2', category: 'Dining & Coffee', limit: 1000000, month: '2026-11' },
-    { id: 'bud-3', category: 'Groceries', limit: 1500000, month: '2026-11' },
-    { id: 'bud-4', category: 'Software & Subscriptions', limit: 500000, month: '2026-11' },
-    { id: 'bud-5', category: 'Health & Wellness', limit: 750000, month: '2026-11' },
-    { id: 'bud-6', category: 'Transport & Travel', limit: 1200000, month: '2026-11' },
-  ],
-  savingsGoals: [
-    {
-      id: 'sav-1',
-      name: 'Dana Liburan Kyoto & Swiss',
-      targetAmount: 35000000,
-      targetDate: '2027-06-15',
-      linkedAccountId: 'acc-2',
-      contributions: [
-        { id: 'sc-1', amount: 12000000, date: '2026-09-15', note: 'Setoran awal' },
-        { id: 'sc-2', amount: 6500000, date: '2026-10-15', note: 'Alokasi bonus Oktober' },
-        { id: 'sc-3', amount: 3500000, date: '2026-11-05', note: 'Alokasi November' },
-      ],
-    },
-    {
-      id: 'sav-2',
-      name: 'Dana Darurat 12 Bulan',
-      targetAmount: 80000000,
-      targetDate: '2027-03-01',
-      linkedAccountId: 'acc-2',
-      contributions: [
-        { id: 'sc-4', amount: 48000000, date: '2026-08-01', note: 'Cadangan inti' },
-        { id: 'sc-5', amount: 7000000, date: '2026-11-10', note: 'Top-up rutin' },
-      ],
-    },
-    {
-      id: 'sav-3',
-      name: 'Upgrade Studio Kerja & Audio',
-      targetAmount: 15000000,
-      targetDate: '2027-01-30',
-      linkedAccountId: 'acc-1',
-      contributions: [
-        { id: 'sc-6', amount: 6500000, date: '2026-10-20', note: 'Milestone proyek' },
-        { id: 'sc-7', amount: 2500000, date: '2026-11-18', note: 'Setoran November' },
-      ],
-    },
-  ],
-  investments: [
-    {
-      id: 'inv-1',
-      name: 'Emas Batangan Antam (15 Gram)',
-      assetClass: 'Gold',
-      quantity: '15 gr',
-      investedAmount: 19500000,
-      currentValue: 23400000,
-      updatedAt: '2026-11-26',
-    },
-    {
-      id: 'inv-2',
-      name: 'Reksadana Pasar Uang & Pendapatan Tetap',
-      assetClass: 'Mutual Fund',
-      quantity: '12.450 Unit',
-      investedAmount: 20000000,
-      currentValue: 21850000,
-      updatedAt: '2026-11-26',
-    },
-    {
-      id: 'inv-3',
-      name: 'Saham Blue-Chip IDX (BBCA & BMRI)',
-      assetClass: 'Stocks',
-      quantity: '18 Lot',
-      investedAmount: 16200000,
-      currentValue: 18100000,
-      updatedAt: '2026-11-26',
-    },
-  ],
-  subscriptions: [
-    {
-      id: 'sub-1',
-      name: 'Cloud Workspace & AI Pro Suite',
-      amount: 320000,
-      billingCycle: 'Monthly',
-      dueDay: 28,
-      category: 'Software & Subscriptions',
-      accountId: 'acc-3',
-      lastPaidMonth: '2026-10',
-    },
-    {
-      id: 'sub-2',
-      name: 'Internet Fiber Gigabit & VPN',
-      amount: 485000,
-      billingCycle: 'Monthly',
-      dueDay: 5,
-      category: 'Housing & Utilities',
-      accountId: 'acc-1',
-      lastPaidMonth: '2026-11',
-    },
-    {
-      id: 'sub-3',
-      name: 'Membership Athletic Club',
-      amount: 490000,
-      billingCycle: 'Monthly',
-      dueDay: 24,
-      category: 'Health & Wellness',
-      accountId: 'acc-1',
-      lastPaidMonth: '2026-11',
-    },
-    {
-      id: 'sub-4',
-      name: 'Asuransi Kesehatan & Jiwa',
-      amount: 650000,
-      billingCycle: 'Monthly',
-      dueDay: 30,
-      category: 'Health & Wellness',
-      accountId: 'acc-3',
-      lastPaidMonth: '2026-10',
-    },
-  ],
-  debts: [
-    {
-      id: 'dbt-1',
-      title: 'Cicilan Workstation MacBook Pro 0%',
-      counterparty: 'BCA Cicilan 0%',
-      kind: 'debt',
-      totalAmount: 18000000,
-      paidAmount: 12000000,
-      monthlyAmount: 1500000,
-      tenorMonths: 12,
-      dueDate: '2026-12-05',
-      accountId: 'acc-1',
-      notes: 'Cicilan ke-8 dari 12 bulan',
-    },
-    {
-      id: 'dbt-2',
-      title: 'Reimbursement Perjalanan Klien Q4',
-      counterparty: 'PT Nusantara Digital',
-      kind: 'receivable',
-      totalAmount: 3250000,
-      paidAmount: 0,
-      monthlyAmount: 3250000,
-      tenorMonths: 1,
-      dueDate: '2026-12-01',
-      accountId: 'acc-1',
-      notes: 'Invoice #INV-209 disetujui',
-    },
-  ],
-  wellnessLogs: [
-    { date: '2026-11-20', sleepHours: 7.2, waterGlasses: 7, weightKg: 71.5, energyScore: 8 },
-    { date: '2026-11-21', sleepHours: 6.5, waterGlasses: 6, weightKg: 71.4, energyScore: 7 },
-    { date: '2026-11-22', sleepHours: 8.0, waterGlasses: 8, weightKg: 71.3, energyScore: 9 },
-    { date: '2026-11-23', sleepHours: 7.5, waterGlasses: 8, weightKg: 71.2, energyScore: 9 },
-    { date: '2026-11-24', sleepHours: 6.0, waterGlasses: 5, weightKg: 71.4, energyScore: 6 },
-    { date: '2026-11-25', sleepHours: 7.8, waterGlasses: 8, weightKg: 71.1, energyScore: 9 },
-    { date: '2026-11-26', sleepHours: 7.5, waterGlasses: 7, weightKg: 71.0, energyScore: 8 },
-  ],
-  contacts: [
-    {
-      id: 'cnt-1',
-      name: 'Hendra Wijaya',
-      category: 'Client',
-      handle: '+62 812-8800-4411',
-      birthday: '1988-12-04',
-      lastContacted: '2026-10-20',
-      followUpIntervalDays: 30,
-      lastTopic: 'Diskusi ekspansi proyek Q1 & arsitektur cloud',
-    },
-    {
-      id: 'cnt-2',
-      name: 'Dr. Ratna Kusuma',
-      category: 'Mentor',
-      handle: 'ratna.k@advisory.id',
-      birthday: '1979-05-14',
-      lastContacted: '2026-11-12',
-      followUpIntervalDays: 45,
-      lastTopic: 'Review strategi portofolio & kepemimpinan tim',
-    },
-    {
-      id: 'cnt-3',
-      name: 'Ayah & Ibu (Keluarga Inti)',
-      category: 'Family',
-      handle: 'Bandung',
-      birthday: '1962-12-15',
-      lastContacted: '2026-11-24',
-      followUpIntervalDays: 7,
-      lastTopic: 'Rencana makan malam keluarga akhir pekan',
-    },
-    {
-      id: 'cnt-4',
-      name: 'Dimas Pratama',
-      category: 'Friend',
-      handle: '@dimaspratama',
-      birthday: '1993-08-22',
-      lastContacted: '2026-09-10',
-      followUpIntervalDays: 60,
-      lastTopic: 'Lari bareng & rekomendasi buku sistem terdistribusi',
-    },
-  ],
-  tasks: [
-    {
-      id: 'tsk-1',
-      title: 'Evaluasi Portofolio Q4 & Rebalancing Aset',
-      description: 'Audit alokasi reksadana dan catatan dividen tahunan.',
-      priority: 'Urgent',
-      dueDate: '2026-11-26',
-      category: 'Finance',
-      status: 'in_progress',
-      isTopPriority: true,
-    },
-    {
-      id: 'tsk-2',
-      title: 'Finalisasi Checklist Rilis LIFE OS v2.0',
-      description: 'Verifikasi tampilan responsif desktop & mobile serta isolasi database.',
-      priority: 'High',
-      dueDate: '2026-11-26',
-      category: 'Work',
-      status: 'in_progress',
-      isTopPriority: true,
-    },
-    {
-      id: 'tsk-3',
-      title: 'Lari Sore 8km & Peregangan Mobilitas',
-      description: 'Jaga pace zona 3 di jalur taman kota.',
-      priority: 'Medium',
-      dueDate: '2026-11-26',
-      category: 'Health',
-      status: 'todo',
-      isTopPriority: true,
-    },
-    {
-      id: 'tsk-4',
-      title: 'Perpanjang Asuransi Perjalanan Internasional',
-      description: 'Konfirmasi cakupan untuk jadwal kuartal depan.',
-      priority: 'Low',
-      dueDate: '2026-11-28',
-      category: 'Personal',
-      status: 'todo',
-      isTopPriority: false,
-    },
-    {
-      id: 'tsk-5',
-      title: 'Rangkum Catatan Arsitektur Sistem Terdistribusi',
-      description: 'Buat ringkasan protokol konsensus.',
-      priority: 'Medium',
-      dueDate: '2026-11-25',
-      category: 'Learning',
-      status: 'completed',
-      isTopPriority: false,
-    },
-  ],
-  events: [
-    {
-      id: 'evt-1',
-      title: 'Blok Fokus Deep Work: Arsitektur Sistem',
-      date: '2026-11-26',
-      startTime: '09:00',
-      endTime: '11:30',
-      category: 'Work',
-      location: 'Ruang Kerja Pribadi',
-      reminder: '15 min before',
-      notes: 'Matikan notifikasi. Fokus pada pipeline data inti.',
-    },
-    {
-      id: 'evt-2',
-      title: 'Review Strategi Keuangan & Arus Kas',
-      date: '2026-11-26',
-      startTime: '15:00',
-      endTime: '16:00',
-      category: 'Finance',
-      location: 'Video Call',
-      reminder: '15 min before',
-      notes: 'Evaluasi tabungan November dan anggaran Desember.',
-    },
-    {
-      id: 'evt-3',
-      title: 'Kopi Sore & Waktu Membaca Buku',
-      date: '2026-11-26',
-      startTime: '17:30',
-      endTime: '18:30',
-      category: 'Personal',
-      location: 'Noir Roastery',
-      reminder: 'None',
-      notes: 'Selesaikan bab 7 buku arsitektur data.',
-    },
-    {
-      id: 'evt-4',
-      title: 'Perencanaan Sprint Mingguan',
-      date: '2026-11-27',
-      startTime: '10:00',
-      endTime: '11:00',
-      category: 'Work',
-      location: 'Studio A',
-      reminder: '1 hour before',
-      notes: '',
-    },
-  ],
-  habits: [
-    {
-      id: 'hab-1',
-      name: 'Kopi Pagi & Membaca Buku 30 Menit',
-      category: 'Mindset',
-      timeOfDay: 'Morning',
-      targetPerWeek: 7,
-      completedDates: [
-        '2026-11-20',
-        '2026-11-21',
-        '2026-11-22',
-        '2026-11-23',
-        '2026-11-24',
-        '2026-11-25',
-        '2026-11-26',
-      ],
-    },
-    {
-      id: 'hab-2',
-      name: 'Latihan Kekuatan atau Lari 8km',
-      category: 'Health',
-      timeOfDay: 'Evening',
-      targetPerWeek: 5,
-      completedDates: ['2026-11-20', '2026-11-22', '2026-11-23', '2026-11-25'],
-    },
-    {
-      id: 'hab-3',
-      name: 'Audit Pengeluaran Harian & Tanpa Belanja Impulsif',
-      category: 'Finance',
-      timeOfDay: 'Evening',
-      targetPerWeek: 7,
-      completedDates: [
-        '2026-11-21',
-        '2026-11-22',
-        '2026-11-23',
-        '2026-11-24',
-        '2026-11-25',
-        '2026-11-26',
-      ],
-    },
-    {
-      id: 'hab-4',
-      name: 'Blok Fokus 90 Menit Tanpa Gangguan',
-      category: 'Productivity',
-      timeOfDay: 'Morning',
-      targetPerWeek: 6,
-      completedDates: ['2026-11-20', '2026-11-21', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'],
-    },
-  ],
-  goals: [
-    {
-      id: 'gol-1',
-      title: 'Capai Total Kekayaan Likuid Rp 100 Juta',
-      horizon: 'Long-Term',
-      category: 'Financial',
-      deadline: '2027-04-30',
-      status: 'Active',
-      milestones: [
-        { id: 'ms-1', title: 'Bangun Dana Darurat Rp 45 Juta', completed: true },
-        { id: 'ms-2', title: 'Otomatisasi transfer brankas Rp 3,5 Juta/bln', completed: true },
-        { id: 'ms-3', title: 'Capai saldo gabungan Rp 60 Juta', completed: true },
-        { id: 'ms-4', title: 'Tembus milestone Rp 100 Juta', completed: false },
-      ],
-    },
-    {
-      id: 'gol-2',
-      title: 'Selesaikan Half-Marathon di Bawah 1 Jam 40 Menit',
-      horizon: 'Short-Term',
-      category: 'Health',
-      deadline: '2027-02-15',
-      status: 'Active',
-      milestones: [
-        { id: 'ms-5', title: 'Bangun jarak tempuh mingguan 40km', completed: true },
-        { id: 'ms-6', title: 'Time trial 10k di bawah 45 menit', completed: true },
-        { id: 'ms-7', title: 'Simulasi lari jarak 18km', completed: false },
-      ],
-    },
-  ],
-  notes: [
-    {
-      id: 'not-1',
-      title: 'Prinsip Alokasi Keuangan & Brankas Q4',
-      type: 'Note',
-      category: 'Finance',
-      pinned: true,
-      updatedAt: '2026-11-25T19:40:00',
-      content:
-        '1. Jaga dana darurat minimal 6 bulan pengeluaran tetap di Brankas Tabungan.\n2. Batasi biaya rutin tetap di bawah 35% pemasukan bulanan.\n3. Alokasikan 100% pendapatan proyek sampingan ke tabungan tujuan.',
-    },
-    {
-      id: 'not-2',
-      title: 'Refleksi Harian — 26 Nov 2026',
-      type: 'Journal',
-      category: 'Daily Journal',
-      pinned: true,
-      mood: 'Fokus & Tenang',
-      updatedAt: '2026-11-26T08:15:00',
-      content:
-        'Kejernihan Pagi:\nMemulai hari dengan kopi seduh manual dan membaca 30 menit sebelum membuka pesan.\n\nFokus Utama Hari Ini:\nMenjaga blok kerja pagi dan menyelesaikan checklist evaluasi kuartal.',
-    },
-  ],
-  shoppingLists: [
-    {
-      id: 'shp-1',
-      name: 'Belanja Dapur & Kopi Mingguan',
-      items: [
-        { id: 'si-1', name: 'Biji Kopi Arabika Single-Origin (500g)', qty: 2, estimatedPrice: 145000, category: 'Pantry', purchased: true },
-        { id: 'si-2', name: 'Fillet Salmon Segar', qty: 2, estimatedPrice: 120000, category: 'Produce', purchased: false },
-        { id: 'si-3', name: 'Alpukat Mentega & Sayuran Organik', qty: 1, estimatedPrice: 85000, category: 'Produce', purchased: false },
-        { id: 'si-4', name: 'Minyak Zaitun Extra Virgin', qty: 1, estimatedPrice: 165000, category: 'Pantry', purchased: true },
-      ],
-    },
-    {
-      id: 'shp-2',
-      name: 'Perlengkapan Meja Kerja',
-      items: [
-        { id: 'si-6', name: 'Stand Monitor Kayu Walnut', qty: 1, estimatedPrice: 650000, category: 'Electronics', purchased: false },
-        { id: 'si-7', name: 'Kabel Braided USB-C Thunderbolt (2m)', qty: 2, estimatedPrice: 185000, category: 'Electronics', purchased: true },
-      ],
-    },
-  ],
-});
-
-const createEmptyState = (lang = 'id', ownerName = '') => ({
-  profile: {
-    name: ownerName || (lang === 'id' ? 'Pemilik Ruang Kerja' : 'Workspace Owner'),
-    role: 'Personal Life OS',
-    currency: lang === 'id' ? 'Rp' : '$',
-    language: lang,
-  },
-  accounts: [
-    {
-      id: 'acc-default',
-      name: lang === 'id' ? 'Rekening Utama' : 'Primary Checking Account',
-      type: 'Checking',
-      institution: 'Main Bank',
-      initialBalance: 0,
-      lastFour: '0001',
-    },
-  ],
-  customExpenseCategories: [],
-  customIncomeCategories: [],
-  transactions: [],
-  budgets: [],
-  savingsGoals: [],
-  investments: [],
-  subscriptions: [],
-  debts: [],
-  wellnessLogs: [],
-  contacts: [],
-  tasks: [],
-  events: [],
-  habits: [],
-  goals: [],
-  recurring: [],
-  templates: [],
-  alertLog: {},
-  notes: [],
-  shoppingLists: [
-    {
-      id: 'shp-default',
-      name: lang === 'id' ? 'Daftar Belanja Umum' : 'General Shopping List',
-      items: [],
-    },
-  ],
-});
-
-// Ruang kerja baru dari pilihan registrasi (tipe pencatatan + nama)
-const createWorkspaceFromSetup = (lang, fallbackName, setup) => {
-  const business = setup?.type === 'business';
-  const id = lang === 'id';
-  const name = (setup?.name || '').trim() || fallbackName;
-  const base = createEmptyState(lang, name);
-  if (!business) return { ...base, profile: { ...base.profile, ledgerType: 'personal' } };
-  return withBizCategories({
-    ...base,
-    profile: { ...base.profile, role: id ? 'Pencatatan Usaha' : 'Business Ledger', ledgerType: 'business' },
-    accounts: [{ ...base.accounts[0], name: id ? 'Kas Usaha' : 'Business Cash' }],
-    products: [],
-    sales: [],
-    employees: [],
-    payrolls: [],
-    stockMoves: [],
-    pos: { ...DEFAULT_POS, shopName: name },
-  });
-};
 
 // ============================================================================
 // 4. DETERMINISTIC FINANCIAL, WELLNESS & CRM CALCULATION ENGINE
@@ -2149,7 +1378,7 @@ const AuthPortalScreen = ({ lang, onToggleLang, t, onAuthenticateSuccess }) => {
           acctStoreKey(workspaceKey),
           JSON.stringify({ email: cleanEmail, name: ownerName, passwordHash: pwHash })
         );
-        localStorage.setItem(wsStoreKey(workspaceKey), JSON.stringify(initialWorkspace));
+        writeWorkspaceScoped(workspaceKey, initialWorkspace);
       } catch (err) {
         // Avoid leaving a half-created account if browser storage is full/blocked.
         try {
@@ -2190,7 +1419,7 @@ const AuthPortalScreen = ({ lang, onToggleLang, t, onAuthenticateSuccess }) => {
           console.warn('Password verifier migration skipped:', err);
         }
       }
-      initialWorkspace = readStoredJson(wsStoreKey(workspaceKey)) || createEmptyState(lang, ownerName);
+      initialWorkspace = readWorkspaceScoped(workspaceKey) || createEmptyState(lang, ownerName);
     }
 
     onAuthenticateSuccess({
@@ -2217,7 +1446,7 @@ const AuthPortalScreen = ({ lang, onToggleLang, t, onAuthenticateSuccess }) => {
         throw e;
       }
       const fromCloud = cloud?.data?.profile ? cloud.data : null;
-      const initialWorkspace = fromCloud || readStoredJson(wsStoreKey(workspaceKey)) || createEmptyState(lang, profile.name);
+      const initialWorkspace = fromCloud || readWorkspaceScoped(workspaceKey) || createEmptyState(lang, profile.name);
       onAuthenticateSuccess({
         email: profile.email,
         name: profile.name,
@@ -7592,12 +6821,10 @@ const ReceiptScannerModal = ({ open, onClose, data, t, lang, onSaveExtractedTx }
     else if (list.length) setAmount(String(sumItems(list)));
     return Boolean(parsed.merchant || parsed.total > 0 || list.length);
   };
-  const aiParsedToRows = (d) => ({
-    merchant: d.merchant,
-    category: d.category,
-    total: d.total,
-    items: reconcileRows(d.items, d.total || d.items.reduce((a, b) => a + b.price, 0)),
-  });
+  const aiParsedToRows = async (d) => {
+    const { reconcileRows } = await loadReceiptOcr();
+    return { merchant: d.merchant, category: d.category, total: d.total, items: reconcileRows(d.items, d.total || d.items.reduce((a, b) => a + b.price, 0)) };
+  };
   const [scanKey, setScanKey] = useState(0);
   const scannedRef = useRef('');
   const applyCodeRef = useRef(() => {});
@@ -7698,6 +6925,7 @@ const ReceiptScannerModal = ({ open, onClose, data, t, lang, onSaveExtractedTx }
         // Baca QR langsung di perangkat (tanpa AI & tanpa internet)
         barcodeInterval = setInterval(async () => {
           if (scannedRef.current || !videoRef.current || videoRef.current.readyState !== 4) return;
+          const { decodeCode } = await loadQrScan();
           const codeVal = await decodeCode(videoRef.current).catch(() => '');
           if (codeVal) applyCodeRef.current(codeVal);
         }, 500);
@@ -7724,6 +6952,7 @@ const ReceiptScannerModal = ({ open, onClose, data, t, lang, onSaveExtractedTx }
     setItems([]);
     setReadBy('');
     try {
+      const { loadImage, decodeCode } = await loadQrScan();
       const img = await loadImage(dataUrl);
       const codeVal = await decodeCode(img);
       if (codeVal) {
@@ -7736,6 +6965,7 @@ const ReceiptScannerModal = ({ open, onClose, data, t, lang, onSaveExtractedTx }
       setOcrFailed(false);
       try {
         if (aiEnabled) {
+          const { receiptToJpeg, ocrReceiptImage, parseReceipt } = await loadReceiptOcr();
           const d = await aiParseReceipt({ image: receiptToJpeg(img), categories: expenseCats });
           if (runId !== ocrRunRef.current) return;
           if (d) {
@@ -8020,7 +7250,7 @@ const ReceiptScannerModal = ({ open, onClose, data, t, lang, onSaveExtractedTx }
                   setOcrBusy(true);
                   const d = await aiParseReceipt({ text: rawText, categories: expenseCats });
                   setOcrBusy(false);
-                  if (d) applyParsed(aiParsedToRows(d), 'ai');
+                  if (d) applyParsed(await aiParsedToRows(d), 'ai');
                 }}
               >
                 {ocrBusy ? (lang === 'id' ? 'AI membaca...' : 'AI reading...') : (lang === 'id' ? 'Rapikan dengan AI' : 'Clean up with AI')}
@@ -8034,6 +7264,8 @@ const ReceiptScannerModal = ({ open, onClose, data, t, lang, onSaveExtractedTx }
             <img
               src={capturedPreview}
               alt={lang === 'id' ? 'Pratinjau hasil pindai' : 'Scanned preview'}
+              loading="lazy"
+              decoding="async"
               className="w-14 h-14 rounded-lg object-cover shrink-0"
             />
             <span className="text-xs text-life-muted">
@@ -9043,7 +8275,7 @@ function LifeOsWorkspace() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ user: currentUser, data }));
       if (currentUser?.workspaceKey) {
-        localStorage.setItem(wsStoreKey(currentUser.workspaceKey), JSON.stringify(data));
+        writeWorkspaceScoped(currentUser.workspaceKey, data);
       }
       // Let the UI paint the saving state before switching to the stable saved state.
       const id = window.setTimeout(() => setSaveState('saved'), 120);
@@ -9135,7 +8367,7 @@ function LifeOsWorkspace() {
   // Sinkron ke Google Drive milik pengguna sendiri (hanya akun yang masuk dengan Google).
   // Kebijakan: perubahan lokal dikirim ~4 dtk setelah berhenti mengetik; bila di perangkat lain
   // ada versi yang lebih baru dan perangkat ini tidak punya perubahan tertunda, versi cloud dipakai.
-  const cloudRef = useRef({ hash: '', modified: '', busy: false });
+  const cloudRef = useRef({ hash: '', modified: '', revision: '', busy: false });
   const cloudDataRef = useRef(data);
   cloudDataRef.current = data;
   const [cloudReady, setCloudReady] = useState(false);
@@ -9147,8 +8379,8 @@ function LifeOsWorkspace() {
   const saveCloudMeta = useCallback((c = cloudRef.current) => {
     if (!cloudMetaKey) return;
     try {
-      const { hash, modified } = c;
-      localStorage.setItem(cloudMetaKey, JSON.stringify({ hash, modified }));
+      const { hash, modified, revision } = c;
+      localStorage.setItem(cloudMetaKey, JSON.stringify({ hash, modified, revision }));
     } catch {
       /* abaikan */
     }
@@ -9169,9 +8401,10 @@ function LifeOsWorkspace() {
         // Terbaru yang diketahui perangkat ini: bila Drive lebih baru dari ini, perangkat lain sudah menulis
         const seen = getSeen(wsId);
         const expectModified = seen && (!c.modified || new Date(seen) > new Date(c.modified)) ? seen : c.modified;
-        const when = await backupToDrive(snapshot, { interactive, wsId, expectModified });
+        const when = await backupToDrive(snapshot, { interactive, wsId, expectModified, expectRevision: c.revision, returnMeta: true });
         c.hash = h;
-        c.modified = when;
+        c.modified = typeof when === 'object' ? when.modifiedTime : when;
+        c.revision = typeof when === 'object' ? (when.revisionId || '') : c.revision;
         saveCloudMeta(c);
         setCloudNeedsAuth(false);
         setSyncStatus('synced');
@@ -9205,6 +8438,7 @@ function LifeOsWorkspace() {
       if (!res?.data?.profile || wsIdRef.current !== wsId) return;
       c.hash = hashData(res.data);
       c.modified = res.modifiedTime;
+      c.revision = res.revisionId || '';
       saveCloudMeta(c);
       setData(res.data);
       setSyncStatus('synced');
@@ -9258,9 +8492,10 @@ function LifeOsWorkspace() {
         }
         const snapshot = cloudDataRef.current;
         try {
-          const when = await backupToDrive(snapshot, { interactive: false, wsId, force: true });
+          const when = await backupToDrive(snapshot, { interactive: false, wsId, force: true, returnMeta: true });
           c.hash = hashData(snapshot);
-          c.modified = when;
+          c.modified = typeof when === 'object' ? when.modifiedTime : when;
+          c.revision = typeof when === 'object' ? (when.revisionId || '') : c.revision;
           saveCloudMeta(c);
           setSyncStatus('synced');
           notify(id ? 'Drive diperbarui dengan data perangkat ini. Versi Drive sebelumnya tersimpan di perangkat ini.' : 'Drive updated with this device’s data. The previous Drive version was kept on this device.');
@@ -9279,6 +8514,7 @@ function LifeOsWorkspace() {
       }
       c.hash = hashData(res.data);
       c.modified = res.modifiedTime;
+      c.revision = res.revisionId || '';
       saveCloudMeta(c);
       setData(res.data);
       setSyncStatus('synced');
@@ -9385,97 +8621,8 @@ function LifeOsWorkspace() {
   };
 
   // --- DERIVED REAL-TIME METRICS ---
-  const derived = useMemo(() => {
-    const accountBalances = {};
-    data.accounts.forEach((a) => {
-      accountBalances[a.id] = Number(a.initialBalance) || 0;
-    });
-    data.transactions.forEach((tx) => {
-      if (tx.type === 'income') {
-        if (accountBalances[tx.accountId] !== undefined) accountBalances[tx.accountId] += tx.amount;
-      } else if (tx.type === 'expense') {
-        if (accountBalances[tx.accountId] !== undefined) accountBalances[tx.accountId] -= tx.amount;
-      } else if (tx.type === 'transfer') {
-        if (accountBalances[tx.accountId] !== undefined) accountBalances[tx.accountId] -= tx.amount;
-        if (tx.toAccountId && accountBalances[tx.toAccountId] !== undefined) {
-          accountBalances[tx.toAccountId] += tx.amount;
-        }
-      }
-    });
-
-    const walletNetWorth = Object.values(accountBalances).reduce((s, v) => s + v, 0);
-    const totalInvestmentValue = (data.investments || []).reduce(
-      (s, inv) => s + (Number(inv.currentValue) || 0),
-      0
-    );
-    // Dana di brankas tabungan yang bersumber dari akun tetap bagian dari kekayaan bersih
-    const totalVaultLinked = (data.savingsGoals || []).reduce(
-      (sum, sg) => sum + sg.contributions.reduce((s, c) => s + (c.accountId ? Number(c.amount) || 0 : 0), 0),
-      0
-    );
-    const totalNetWorth = walletNetWorth + totalInvestmentValue + totalVaultLinked;
-
-    const monthTxs = data.transactions.filter((tx) => tx.date.startsWith(CURRENT_MONTH));
-    const monthlyIncome = monthTxs
-      .filter((tx) => tx.type === 'income')
-      .reduce((s, tx) => s + tx.amount, 0);
-    const monthlyExpenses = monthTxs
-      .filter((tx) => tx.type === 'expense')
-      .reduce((s, tx) => s + tx.amount, 0);
-
-    const catMap = {};
-    monthTxs
-      .filter((tx) => tx.type === 'expense')
-      .forEach((tx) => {
-        catMap[tx.category] = (catMap[tx.category] || 0) + tx.amount;
-      });
-    const categoryBreakdown = Object.entries(catMap)
-      .map(([category, amount]) => ({ category, amount }))
-      .sort((a, b) => b.amount - a.amount);
-
-    const currentBudgets = effectiveBudgets(data.budgets, CURRENT_MONTH);
-    const totalBudgetLimit = currentBudgets.reduce((s, b) => s + b.limit, 0);
-    const totalBudgetSpent = currentBudgets.reduce((s, b) => s + (catMap[b.category] || 0), 0);
-    const totalBudgetRemaining = totalBudgetLimit - totalBudgetSpent;
-    const budgetUtilizationPct =
-      totalBudgetLimit > 0 ? (totalBudgetSpent / totalBudgetLimit) * 100 : 0;
-
-    const monthKeys = [...new Set(data.transactions.map((tx) => tx.date.slice(0, 7)))].sort();
-    const monthlySeries = (monthKeys.length ? monthKeys : [CURRENT_MONTH]).map((mk) => {
-      const txs = data.transactions.filter((tx) => tx.date.startsWith(mk));
-      const inc = txs.filter((tx) => tx.type === 'income').reduce((s, tx) => s + tx.amount, 0);
-      const exp = txs.filter((tx) => tx.type === 'expense').reduce((s, tx) => s + tx.amount, 0);
-      const [y, m] = mk.split('-').map(Number);
-      const label = new Date(y, m - 1, 1).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', {
-        month: 'short',
-      });
-      return { month: mk, label, income: inc, expenses: exp };
-    });
-
-    const totalMilestones = data.goals.reduce((s, g) => s + g.milestones.length, 0);
-    const completedMilestones = data.goals.reduce(
-      (s, g) => s + g.milestones.filter((m) => m.completed).length,
-      0
-    );
-    const overallGoalPct = totalMilestones > 0 ? (completedMilestones / totalMilestones) * 100 : 0;
-
-    return {
-      accountBalances,
-      walletNetWorth,
-      totalInvestmentValue,
-      totalVaultLinked,
-      totalNetWorth,
-      monthlyIncome,
-      monthlyExpenses,
-      categoryBreakdown,
-      totalBudgetLimit,
-      totalBudgetSpent,
-      totalBudgetRemaining,
-      budgetUtilizationPct,
-      monthlySeries,
-      overallGoalPct,
-    };
-  }, [data, lang]);
+  // Finance domain owns the calculation rules; App only supplies state and presentation context.
+  const derived = useMemo(() => buildFinanceDerived(data, CURRENT_MONTH, lang), [data, lang]);
 
   // --- CRUD HANDLERS ---
   const handleSaveTx = (rawPayload) => {
@@ -10798,7 +9945,7 @@ function LifeOsWorkspace() {
     writeRegistry(base, list);
     setWsList(list);
     setActiveWs(wsId);
-    cloudRef.current = { hash: cloudMeta?.hash || '', modified: cloudMeta?.modified || '', busy: false };
+    cloudRef.current = { hash: cloudMeta?.hash || '', modified: cloudMeta?.modified || '', revision: cloudMeta?.revision || '', busy: false };
     setCurrentUser({ email, name, workspaceKey, baseKey: base, wsId, isCloud, google: Boolean(google), picture: picture || '' });
     setData(initialData);
     navigateTab('dashboard');
@@ -10835,7 +9982,7 @@ function LifeOsWorkspace() {
     const fromCloud = !create ? cloudById[target.id] : null;
     let initialData;
     if (create) initialData = createWorkspaceFromSetup(lang, profile.name, setup || { type: 'personal', name: profile.name });
-    else initialData = fromCloud?.data || readStoredJson(wsStoreKey(key)) || createWorkspaceFromSetup(lang, profile.name, { type: target.type, name: target.name });
+    else initialData = fromCloud?.data || readWorkspaceScoped(key) || createWorkspaceFromSetup(lang, profile.name, { type: target.type, name: target.name });
     const displayName = create ? initialData.profile.name || profile.name : profile.name;
     handleAuthSuccess({
       email: profile.email,
@@ -10848,7 +9995,7 @@ function LifeOsWorkspace() {
       isCloud: true,
       google: true,
       picture: profile.picture,
-      cloudMeta: fromCloud ? { hash: hashData(fromCloud.data), modified: fromCloud.modifiedTime } : { hash: '', modified: '' },
+      cloudMeta: fromCloud ? { hash: hashData(fromCloud.data), modified: fromCloud.modifiedTime, revision: fromCloud.revisionId || '' } : { hash: '', modified: '', revision: '' },
       returning: !create,
     });
   };
@@ -10868,7 +10015,7 @@ function LifeOsWorkspace() {
       await waitCloudIdle();
       if (isGoogle && !opts.skipPush) await cloudPush(false);
       const key = keyFor(currentUser.baseKey, id);
-      const local = readStoredJson(wsStoreKey(key));
+      const local = readWorkspaceScoped(key);
       const stored = readStoredJson(`lifeos:cloud:${key}`);
       const localDirty = local && (!stored || hashData(local) !== stored.hash);
       let next = null;
@@ -10879,7 +10026,7 @@ function LifeOsWorkspace() {
           const res = await loadCloud(false, id);
           if (res?.data?.profile) {
             next = res.data;
-            meta = { hash: hashData(res.data), modified: res.modifiedTime };
+            meta = { hash: hashData(res.data), modified: res.modifiedTime, revision: res.revisionId || '' };
           }
         } catch {
           /* tanpa jaringan: pakai salinan lokal */
@@ -10898,7 +10045,7 @@ function LifeOsWorkspace() {
         /* abaikan */
       }
       setActiveWs(id);
-      cloudRef.current = { hash: meta.hash || '', modified: meta.modified || '', busy: false };
+      cloudRef.current = { hash: meta.hash || '', modified: meta.modified || '', revision: meta.revision || '', busy: false };
       setCurrentUser((u) => ({ ...u, workspaceKey: key, wsId: id }));
       setData(next);
       setWsSheetOpen(false);
@@ -10931,7 +10078,7 @@ function LifeOsWorkspace() {
       const base = currentUser.baseKey;
       const key = keyFor(base, id);
       try {
-        localStorage.removeItem(wsStoreKey(key));
+        clearWorkspaceScoped(key);
         localStorage.removeItem(`lifeos:cloud:${key}`);
       } catch {
         /* abaikan */
@@ -10978,14 +10125,14 @@ function LifeOsWorkspace() {
       const key = keyFor(currentUser.baseKey, id);
       const fresh = createWorkspaceFromSetup(lang, currentUser.name, { type, name });
       try {
-        localStorage.setItem(wsStoreKey(key), JSON.stringify(fresh));
+        writeWorkspaceScoped(key, fresh);
         localStorage.setItem(`lifeos:cloud:${key}`, JSON.stringify({ hash: '', modified: '' }));
         localStorage.setItem(lastWsKey(currentUser.baseKey), id);
       } catch {
         /* abaikan */
       }
       setActiveWs(id);
-      cloudRef.current = { hash: '', modified: '', busy: false };
+      cloudRef.current = { hash: '', modified: '', revision: '', busy: false };
       setCurrentUser((u) => ({ ...u, workspaceKey: key, wsId: id }));
       setData(fresh);
       setWsSheetOpen(false);
@@ -11415,21 +10562,21 @@ function LifeOsWorkspace() {
   const allNavItems = NAV_GROUPS.flatMap((g) => g.items);
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-life-bg text-life-text flex flex-col lg:flex-row selection:bg-life-accent selection:text-life-bg relative">
+    <div className="min-h-screen min-h-dvh w-full overflow-x-hidden bg-life-bg text-life-text flex flex-col lg:flex-row selection:bg-life-accent selection:text-life-bg relative">
       <style>{MOTION_STYLES}</style>
 
       {/* Ambient Multi-Layer Parallax Background Orbs */}
       <ParallaxLayer
         speed={-0.16}
         pointerFactor={20}
-        className="fixed top-20 left-1/3 pointer-events-none z-0"
+        className="hidden md:block fixed top-20 left-1/3 pointer-events-none z-0"
       >
         <div className="w-[460px] h-[460px] rounded-full bg-life-accent/[0.06] blur-[110px]" />
       </ParallaxLayer>
       <ParallaxLayer
         speed={0.12}
         pointerFactor={-16}
-        className="fixed bottom-10 right-10 pointer-events-none z-0"
+        className="hidden md:block fixed bottom-10 right-10 pointer-events-none z-0"
       >
         <div className="w-[380px] h-[380px] rounded-full bg-life-border/[0.14] blur-[100px]" />
       </ParallaxLayer>
@@ -11524,17 +10671,17 @@ function LifeOsWorkspace() {
       </aside>
 
       {/* MAIN WORKSPACE COLUMN */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen min-w-0 pb-28 lg:pb-0 relative z-10">
+      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen min-h-dvh min-w-0 pb-28 lg:pb-0 relative z-10">
         {/* STICKY RESPONSIVE HEADER */}
         <header
-          className={`sticky top-0 z-20 bg-life-bg/90 backdrop-blur-md border-b border-life-border/35 px-3 sm:px-8 h-16 items-center justify-between gap-2 ${
+          className={`sticky top-0 z-20 bg-life-bg/90 backdrop-blur-md border-b border-life-border/35 px-3 sm:px-6 xl:px-8 h-16 items-center justify-between gap-2 ${
             ownHeader ? 'hidden lg:flex' : 'flex'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => navigateTab('dashboard')}
-              className="lg:hidden p-2 -ml-1 rounded-xl text-life-text shrink-0"
+              className="lg:hidden life-header-icon inline-flex items-center justify-center p-2 -ml-1 rounded-xl text-life-text shrink-0"
               aria-label={lang === 'id' ? 'Kembali ke Beranda' : 'Back to Home'}
             >
               <ChevronLeft className="w-5 h-5" />
@@ -11543,7 +10690,7 @@ function LifeOsWorkspace() {
               <span className="text-sm font-semibold text-life-text truncate block sm:inline">
                 {t(allNavItems.find((i) => i.id === activeTab)?.labelKey || 'nav_dashboard')}
               </span>
-              <span className="hidden md:inline text-xs text-life-muted ml-3">
+              <span className="hidden md:inline text-xs text-life-muted ml-3 truncate">
                 {t('net_worth')}:{' '}
                 <strong className="text-life-soft tabular-nums">
                   {formatMoney(derived.totalNetWorth, data.profile.currency, maskBalances)}
@@ -11573,7 +10720,7 @@ function LifeOsWorkspace() {
               {saveState === 'saving' ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="w-3 h-3" aria-hidden="true" />}
               {saveState === 'saving' ? (lang === 'id' ? 'Menyimpan…' : 'Saving…') : saveState === 'error' ? (lang === 'id' ? 'Gagal menyimpan' : 'Save failed') : (lang === 'id' ? 'Tersimpan' : 'Saved')}
             </span>
-            <WorkspaceChip current={currentWs} lang={lang} onClick={openSwitcher} className="hidden lg:inline-flex max-w-[200px]" />
+            <WorkspaceChip current={currentWs} lang={lang} onClick={openSwitcher} className="hidden lg:inline-flex lg:max-w-[140px] xl:max-w-[200px]" />
             <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-life-surface border border-life-border/40 text-[11px] text-life-muted">
               <Cloud className={`w-3.5 h-3.5 ${isGoogle && syncStatus !== 'synced' ? 'text-[#D9A441]' : 'text-[#87B082]'}`} />
               {makeTr(lang)(!isGoogle ? 'sync_local' : syncStatus === 'syncing' ? 'sync_syncing' : syncStatus === 'offline' ? 'sync_offline' : syncStatus === 'auth' ? 'sync_auth' : syncStatus === 'conflict' ? 'sync_conflict' : 'sync_google')}
@@ -11581,7 +10728,7 @@ function LifeOsWorkspace() {
 
             <button
               onClick={() => setSearchOpen(true)}
-              className="p-2 sm:p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted hover:text-life-soft"
+              className="life-header-icon inline-flex items-center justify-center p-2 sm:p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted hover:text-life-soft"
               title={tr('search_title')}
               aria-label={tr('search_title')}
             >
@@ -11590,7 +10737,7 @@ function LifeOsWorkspace() {
 
             <button
               onClick={() => setBriefingModalOpen(true)}
-              className="p-2 sm:p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted hover:text-life-soft"
+              className="life-header-icon hidden sm:inline-flex items-center justify-center p-2 sm:p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted hover:text-life-soft"
               title={t('daily_briefing')}
             >
               <Send className="w-4 h-4" />
@@ -11598,7 +10745,7 @@ function LifeOsWorkspace() {
 
             <button
               onClick={toggleLanguageQuick}
-              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-life-surface border border-life-border/50 text-xs font-semibold text-life-soft hover:border-life-accent"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-life-surface border border-life-border/50 text-xs font-semibold text-life-soft hover:border-life-accent"
               title={lang === 'id' ? 'Ganti ke English' : 'Switch to Bahasa Indonesia'}
             >
               <Globe className="w-3.5 h-3.5 text-life-accent" />
@@ -11607,7 +10754,7 @@ function LifeOsWorkspace() {
 
             <button
               onClick={() => setMaskBalances((prev) => !prev)}
-              className="p-2 sm:p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted hover:text-life-soft"
+              className="life-header-icon inline-flex items-center justify-center p-2 sm:p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted hover:text-life-soft"
               aria-label={lang === 'id' ? 'Sembunyikan/tampilkan saldo' : 'Toggle balance privacy'}
             >
               {maskBalances ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -11615,15 +10762,15 @@ function LifeOsWorkspace() {
 
             <button
               onClick={() => navigateTab('profile')}
-              className="p-2 sm:p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted hover:text-life-soft"
+              className="life-header-icon hidden sm:inline-flex items-center justify-center p-2 sm:p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted hover:text-life-soft"
               aria-label={lang === 'id' ? 'Profil saya' : 'My profile'}
             >
               <Settings className="w-4 h-4" />
             </button>
 
-            <Button size="sm" variant="secondary" onClick={() => setReceiptModalOpen(true)}>
+            <Button size="sm" variant="secondary" className="hidden sm:inline-flex" onClick={() => setReceiptModalOpen(true)}>
               <QrCode className="w-4 h-4" />
-              <span className="hidden sm:inline">{lang === 'id' ? 'Scan Struk' : 'Scan'}</span>
+              <span className="hidden sm:inline lg:hidden xl:inline">{lang === 'id' ? 'Scan Struk' : 'Scan'}</span>
             </Button>
             <Button size="sm" onClick={() => setTxModal({ open: true, tx: null })}>
               <Plus className="w-4 h-4" />
@@ -11834,10 +10981,25 @@ function LifeOsWorkspace() {
   );
 }
 
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-screen bg-life-bg text-life-text flex items-center justify-center p-6" role="status" aria-live="polite">
+      <div className="w-full max-w-md space-y-4">
+        <div className="h-8 w-40 rounded-xl bg-life-surface2 animate-pulse" />
+        <div className="h-24 rounded-2xl bg-life-surface2 animate-pulse" />
+        <div className="h-24 rounded-2xl bg-life-surface2 animate-pulse" />
+        <span className="sr-only">Memuat tampilan…</span>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <WorkspaceErrorBoundary>
-      <LifeOsWorkspace />
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <LifeOsWorkspace />
+      </Suspense>
     </WorkspaceErrorBoundary>
   );
 }

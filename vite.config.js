@@ -7,6 +7,19 @@ export default defineConfig(({ mode }) => {
     // './' = path relatif, jadi jalan di https://user.github.io/nama-repo/ maupun domain custom
     base: './',
     plugins: [react()],
-    build: { chunkSizeWarningLimit: 1500 },
+    build: {
+      chunkSizeWarningLimit: 900,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'vendor-react': ['react', 'react-dom'],
+            'vendor-recharts': ['recharts'],
+            'vendor-ocr': ['tesseract.js'],
+            'vendor-qr': ['jsqr'],
+            'vendor-icons': ['lucide-react'],
+          },
+        },
+      },
+    },
   };
 });

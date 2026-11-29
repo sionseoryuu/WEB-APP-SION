@@ -86,3 +86,16 @@ Catatan: fitur yang memang sudah ada di source dan jangan dianggap pekerjaan bar
 ## v20 — Deployment Security Hardening
 
 Production header configs added: `public/_headers` for static hosts that support Netlify-style headers and `vercel.json` for Vercel. CSP/COOP intentionally preserve Google Identity Services popup authentication. v20 regression suite: `tests/t_v20.mjs`.
+
+## v21 — Browser QA
+- `npm run test:e2e`: menjalankan Playwright desktop + mobile.
+- `npm run qa:browser`: Chromium-only shortcut.
+- Browser QA CI memerlukan dependency install dan Chromium; report disimpan sebagai artifact.
+- Local environment pembuatan v21 tidak berhasil menyelesaikan `npm install` sebelum timeout, sehingga E2E browser belum diklaim lulus lokal.
+
+## v23 handoff
+Focus: real browser performance foundations. Run `npm test`, `npm run build`, `npm run test:e2e`, and Lighthouse in CI/dependency-complete environment. Inspect `window.__LIFE_OS_PERF__` after app-ready for LCP/CLS/event-duration measurements. No telemetry is sent off-device.
+
+
+## v31 — Tampilan desktop & mobile
+Lihat `HANDOFF_V31.md` (baca dulu untuk sesi berikutnya): header mobile dipangkas, Beranda dua kolom di desktop, perbaikan `.life-page` dan ekspor `rp` ganda. Render browser belum diverifikasi.

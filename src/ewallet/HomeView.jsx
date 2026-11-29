@@ -80,7 +80,7 @@ export default function HomeView({
   const showChecklist = checklist.some((c) => !c.done) && data.transactions.length < 3;
 
   return (
-    <div className="space-y-4 sm:space-y-5 max-w-xl mx-auto lg:max-w-3xl life-page">
+    <div className="space-y-4 sm:space-y-5 max-w-xl mx-auto md:max-w-2xl lg:max-w-5xl life-page life-home-grid">
       {/* Header (mobile) */}
       <div className="flex items-center gap-3 lg:hidden">
         <button onClick={() => onNavigate('profile')} aria-label={L('Profil saya', 'My profile')}>
@@ -211,7 +211,7 @@ export default function HomeView({
 
       {/* Grafik 7 hari */}
       {sec.balance && (
-        <div className="rounded-3xl bg-life-surface border border-life-border/40 p-4">
+        <div className={`rounded-3xl bg-life-surface border border-life-border/40 p-4 ${topCats.length > 0 ? 'life-half' : ''}`}>
           <div className="flex items-start justify-between">
             <div>
               <p className="text-[11px] text-life-muted flex items-center gap-1"><TrendingDown className="w-3.5 h-3.5 text-life-accent" />{L('Pengeluaran 7 hari terakhir', 'Spending, last 7 days')}</p>
@@ -243,7 +243,7 @@ export default function HomeView({
 
       {/* Kategori teratas bulan ini */}
       {sec.balance && topCats.length > 0 && (
-        <div className="rounded-3xl bg-life-surface border border-life-border/40 p-4">
+        <div className="rounded-3xl bg-life-surface border border-life-border/40 p-4 life-half">
           <p className="text-sm font-semibold text-life-text mb-3">{L('Terbanyak bulan ini', 'Top spending this month')}</p>
           <div className="space-y-3">
             {topCats.map(([cat, val]) => {
@@ -318,7 +318,7 @@ export default function HomeView({
           </div>
         </div>
       )}
-      <div className="h-2" />
+      <div className="h-2 lg:hidden" />
     </div>
   );
 }

@@ -1,0 +1,24 @@
+// v23: real browser performance foundations / optional dependency deferral.
+import fs from 'node:fs';
+import path from 'node:path';
+const root = path.resolve(new URL('..', import.meta.url).pathname);
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+let pass=0, fail=0;
+const ok=(name,cond)=>{cond?pass++:fail++;console.log(`${cond?'OK  ':'GAGAL'} ${name}`)};
+const app=read('src/App.jsx');
+const main=read('src/main.jsx');
+const perf=read('src/features/performance.js');
+const lazyCharts=read('src/features/lazyRecharts.jsx');
+const vite=read('vite.config.js');
+const html=read('index.html');
+ok('recharts tidak lagi diimport langsung dari App', !/from ['"]recharts['"]/.test(app) && /lazyRecharts/.test(app));
+ok('recharts ditunda lewat dynamic import', /import\('recharts'\)/.test(lazyCharts));
+ok('QR scanner ditunda', /import\('\.\/ewallet\/qrScan\.js'\)/.test(app));
+ok('receipt OCR module ditunda', /import\('\.\/ewallet\/receiptOcr\.js'\)/.test(app));
+ok('performance marks tersedia', /markAppReady/.test(main) && /largest-contentful-paint/.test(perf));
+ok('performance metrics tetap lokal', /__LIFE_OS_PERF__/.test(perf) && !/fetch\(|navigator\.sendBeacon/.test(perf));
+ok('stable vendor chunks dikonfigurasi', /vendor-recharts/.test(vite) && /vendor-ocr/.test(vite) && /vendor-qr/.test(vite));
+ok('image preview memakai lazy decoding', /loading="lazy"/.test(app) && /decoding="async"/.test(app));
+ok('OAuth preconnect tersedia', /preconnect/.test(html) && /accounts\.google\.com/.test(html));
+console.log(`\n${pass} lulus, ${fail} gagal`);
+process.exit(fail?1:0);

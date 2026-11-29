@@ -9,7 +9,12 @@
     "preview": "vite preview",
     "test": "node scripts/run-tests.mjs",
     "gen:privacy": "node scripts/gen-privacy.mjs",
-    "cap:sync": "vite build && cap sync android"
+    "cap:sync": "vite build && cap sync android",
+    "test:e2e": "playwright test",
+    "qa:browser": "playwright test --project=chromium",
+    "perf:budget": "npm run build && node scripts/perf-budget.mjs",
+    "perf:baseline": "npm run build && node scripts/perf-budget.mjs --update-baseline",
+    "perf:ci": "npm run build && node scripts/perf-budget.mjs"
   },
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "^8.0.2",
@@ -32,7 +37,9 @@
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14",
     "vite": "^5.4.10",
-    "@capacitor/cli": "^6.1.2"
+    "@capacitor/cli": "^6.1.2",
+    "@playwright/test": "^1.49.1",
+    "@axe-core/playwright": "^4.10.2"
   },
   "engines": {
     "node": ">=20"

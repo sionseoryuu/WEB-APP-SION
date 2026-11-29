@@ -1,3 +1,24 @@
+
+## v31 — Rapikan Tampilan Desktop & Mobile (29 Nov 2026)
+- Mobile: header global dipangkas ke Kembali/judul/Cari/Mask/Catat; Briefing, Bahasa, Pengaturan, Scan tetap ada di Menu/Profil. Tombol ikon header 44×44px. Orb blur latar disembunyikan di bawah `md`. Shell memakai `min-h-dvh`.
+- Desktop: Beranda dua kolom (`.life-home-grid`, `max-w-5xl`); header tidak lagi berpotensi meluap di 1024–1280px.
+- Akar masalah: `.life-page` menimpa `max-w-*` Tailwind → kini `:where(.life-page)`.
+- Perbaikan: ekspor `rp` ganda di `domain/text.js` & `common.js` (impor ambigu di `bizLogic.js`); API publik tidak berubah.
+- Tes: `tests/t_v31.mjs` (14 pemeriksaan). 26/26 suite lulus; esbuild bersih. Render browser & `vite build` belum diverifikasi. Lihat `HANDOFF_V31.md`.
+
+## v26 — Data Layer & Maintainability
+- Extracted deterministic state templates and budget projection into `src/features/dataModel.js`.
+- Extracted local persistence and client password KDF helpers into `src/features/storage.js`.
+- Preserved storage keys, state shapes, JSON import/export compatibility, and PBKDF2 behavior.
+- Added `tests/t_v26.mjs` with 10 boundary/regression checks.
+- 21/21 Node test suites pass.
+
+# LIFE OS v25 — Performance Baseline & CI Gates
+
+- Added opt-in production asset baseline and +10% CI regression gate.
+- Added `perf:baseline` and `perf:ci` commands.
+- Added v25 regression tests and handoff documentation.
+
 # v20 — Deployment Security Hardening
 
 - Added production security headers for static hosting via `public/_headers`.
@@ -131,3 +152,54 @@ Lihat ROADMAP.md.
 - Added regression coverage in `tests/t_v19.mjs`.
 
 Note: the app still stores LIFE OS application data locally in browser storage; v19 does not claim full at-rest encryption of that application data.
+
+## v21 — Browser QA & Accessibility Hardening
+- Menambahkan Playwright E2E untuk Chromium desktop dan mobile Chrome (Pixel 5).
+- Menambahkan axe-core untuk memblokir violation accessibility berdampak serious/critical pada shell awal.
+- Menambahkan smoke check console/page errors dan horizontal overflow mobile.
+- Menambahkan browser-qa job CI yang build, memasang Chromium, menjalankan E2E, dan mengunggah report.
+- Menambahkan `docs/QA_V21.md` sebagai dokumentasi matriks dan batasan validasi.
+
+## v22 — Performance / Code Splitting
+- Mengubah screen dan modal feature modules menjadi `React.lazy`.
+- Menambahkan `Suspense` fallback skeleton yang accessible.
+- Menjaga named exports `WeeklyModal`, `WorkspaceSheet`, dan `WorkspaceChip` melalui lazy loaders.
+- Menambahkan regresi `t_v22.mjs`.
+
+## v23 — Performance & Browser Measurement Foundations
+- Deferred Recharts, QR scanner, dan receipt OCR module paths.
+- Added stable vendor chunks for Vite production caching.
+- Added local-only LCP/CLS/event-duration instrumentation.
+- Optimized scanned image preview decoding/loading.
+- Added Google OAuth preconnect.
+
+## v24 — Runtime Performance Pass
+- Added constrained-connection-aware idle prefetching.
+- Added local Navigation Timing capture.
+- Added browser runtime performance smoke test.
+- Added production asset size diagnostic.
+
+## v27 — Financial Domain Extraction
+- Extracted financial calculations into `src/features/finance/` domain modules.
+- Kept `financeCalc.js` as a compatibility facade.
+- Replaced the large App.jsx derived-finance calculation with `buildFinanceDerived`.
+- Added regression coverage for the new finance boundary.
+
+## v28 — Business Domain Extraction
+- Split pure business calculations into `src/business/domain/*` modules.
+- Preserved `src/business/bizLogic.js` as a stable compatibility facade.
+- Kept business UI imports and data contracts stable.
+- Added `tests/t_v28.mjs`.
+
+## v29 — Workspace & Data Isolation Hardening
+- Added scoped local workspace storage guard and internal workspace metadata.
+- Legacy workspace blobs are stamped on first safe read.
+- Mismatched workspace metadata is rejected instead of silently loaded.
+- Workspace IDs are validated against the Drive-safe alphanumeric format.
+- JSON data model/export format remains unchanged.
+
+## v30 — Google Drive Sync & Conflict Resolution Hardening
+- Tambah pemeriksaan `headRevisionId` untuk konflik lintas perangkat.
+- Simpan revision metadata per workspace pada alur sync utama.
+- Pertahankan fallback `modifiedTime` untuk kompatibilitas backup lama.
+- Tambah regression test konflik revision.

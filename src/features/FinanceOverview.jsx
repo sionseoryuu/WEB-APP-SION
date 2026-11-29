@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from './lazyRecharts.jsx';
 import { Landmark, HeartPulse, Calculator, PieChart as PieIcon } from 'lucide-react';
 import { Card, PageHeader, Empty, TextField, SelectField } from './ui.jsx';
 import { fmt } from '../ewallet/helpers.js';
