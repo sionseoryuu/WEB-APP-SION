@@ -44,6 +44,20 @@ export default function BizPOS({ data, setData, notify, askConfirm, lang }) {
       return [...c, { key: newId('ci'), productId: p.id, name: p.name, price: n(p.price), cost: n(p.cost), qty: 1, tracked: p.track !== false }];
     });
   };
+  // Kurangi 1 dari kartu produk (qty 0 = item keluar dari keranjang)
+  const decProduct = (pid) =>
+    setCart((c) => {
+      const i = c.findIndex((x) => x.productId === pid);
+      if (i < 0) return c;
+      return c.map((x, k) => (k === i ? { ...x, qty: x.qty - 1 } : x)).filter((x) => x.qty > 0);
+    });
+  const clearCart = () =>
+    askConfirm(
+      lang === 'id' ? 'Kosongkan keranjang?' : 'Clear the cart?',
+      lang === 'id' ? 'Semua item di keranjang akan dihapus.' : 'All items in the cart will be removed.',
+      () => { resetCart(); setCheckout(false); },
+      lang === 'id' ? 'Kosongkan' : 'Clear'
+    );
   const changeQty = (key, d) =>
     setCart((c) =>
       c
@@ -178,15 +192,12 @@ export default function BizPOS({ data, setData, notify, askConfirm, lang }) {
             const inCart = qtyInCart(p.id);
             const out = p.track !== false && n(p.stock) - inCart <= 0;
             return (
+              <div key={p.id} className="relative">
               <button
-                key={p.id}
                 onClick={() => add(p)}
-                className={`relative text-left rounded-2xl border p-3 min-h-[96px] flex flex-col justify-between active:scale-[0.98] transition ${out ? 'opacity-45 border-life-border/30 bg-life-surface' : 'border-life-border/45 bg-life-surface hover:border-life-accent/60'}`}
+                className={`w-full h-full text-left rounded-2xl border p-3 min-h-[96px] flex flex-col justify-between active:scale-[0.98] transition ${out ? 'opacity-45 border-life-border/30 bg-life-surface' : 'border-life-border/45 bg-life-surface hover:border-life-accent/60'}`}
               >
-                {inCart > 0 && (
-                  <span className="absolute top-2 right-2 min-w-[22px] h-[22px] px-1 rounded-full bg-life-accent text-life-bg text-[11px] font-bold flex items-center justify-center">{inCart}</span>
-                )}
-                <p className={`text-sm font-semibold text-life-text line-clamp-2 ${inCart > 0 ? 'pr-7' : ''}`}>{p.name}</p>
+                <p className={`text-sm font-semibold text-life-text line-clamp-2 ${inCart > 0 ? 'pr-16' : ''}`}>{p.name}</p>
                 <p className="text-sm text-life-accent font-bold tabular-nums mt-1">{rp(p.price)}</p>
                 {p.track !== false && (
                   <p className={`text-[11px] mt-0.5 ${n(p.stock) <= n(p.minStock) ? 'text-[#F29B87]' : 'text-life-muted'}`}>
@@ -194,6 +205,16 @@ export default function BizPOS({ data, setData, notify, askConfirm, lang }) {
                   </p>
                 )}
               </button>
+              {inCart > 0 && (
+                <button
+                  onClick={() => decProduct(p.id)}
+                  className="absolute top-1.5 right-1.5 h-9 min-w-[56px] px-2.5 rounded-full bg-life-accent text-life-bg text-xs font-bold flex items-center justify-center gap-1 active:scale-95"
+                  aria-label={lang === 'id' ? `Kurangi ${p.name}` : `Remove one ${p.name}`}
+                >
+                  <Minus className="w-3.5 h-3.5" /> <span className="tabular-nums">{inCart}</span>
+                </button>
+              )}
+              </div>
             );
           })}
         </div>
@@ -202,13 +223,22 @@ export default function BizPOS({ data, setData, notify, askConfirm, lang }) {
       {cart.length > 0 && !checkout &&
         createPortal(
           <div className="fixed inset-x-0 z-30 px-3 pointer-events-none" style={{ bottom: 'calc(84px + env(safe-area-inset-bottom))' }}>
-            <button
-              onClick={() => setCheckout(true)}
-              className="pointer-events-auto w-full max-w-xl mx-auto flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-gradient-to-r from-life-accent to-life-accent-dark text-life-bg shadow-2xl active:scale-[0.99]"
-            >
-              <span className="flex items-center gap-2 font-semibold"><ShoppingCart className="w-5 h-5" /> {itemCount} {lang === 'id' ? 'item' : 'items'}</span>
-              <span className="font-bold tabular-nums">{rp(subtotal)} · {lang === 'id' ? 'Bayar' : 'Pay'}</span>
-            </button>
+            <div className="pointer-events-auto w-full max-w-xl mx-auto flex items-stretch gap-2">
+              <button
+                onClick={clearCart}
+                className="w-12 shrink-0 rounded-2xl bg-life-surface border border-life-border/60 text-[#F29B87] shadow-2xl flex items-center justify-center active:scale-95"
+                aria-label={lang === 'id' ? 'Kosongkan keranjang' : 'Clear cart'}
+              >
+                <Trash2 className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => setCheckout(true)}
+                className="flex-1 min-w-0 flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-gradient-to-r from-life-accent to-life-accent-dark text-life-bg shadow-2xl active:scale-[0.99]"
+              >
+                <span className="flex items-center gap-2 font-semibold"><ShoppingCart className="w-5 h-5" /> {itemCount} {lang === 'id' ? 'item' : 'items'}</span>
+                <span className="font-bold tabular-nums">{rp(subtotal)} · {lang === 'id' ? 'Bayar' : 'Pay'}</span>
+              </button>
+            </div>
           </div>,
           document.body
         )}
@@ -278,6 +308,7 @@ export default function BizPOS({ data, setData, notify, askConfirm, lang }) {
             </div>
           )}
         </div>
+        <button type="button" onClick={clearCart} className="w-full py-2 text-sm font-semibold text-[#F29B87]">{lang === 'id' ? 'Kosongkan keranjang' : 'Clear cart'}</button>
         <Btn className="w-full" disabled={!canPay} onClick={finalize}>{credit ? (lang === 'id' ? 'Simpan sebagai Bon' : 'Save on tab') : (lang === 'id' ? 'Selesaikan & Buat Struk' : 'Complete & Receipt')}</Btn>
       </Sheet>
 
