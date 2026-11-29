@@ -64,3 +64,7 @@ Dipindah: `HANDOFF_V31.md` → `docs/history/`.
 - Penyebab: akun aktif disimpan di `lifeos:workspace:v1` (`user.workspaceKey`) yang sebelumnya baru ditulis SETELAH data berhasil tersimpan. Saat simpan gagal (kuota penuh), penunjuk tidak diperbarui → refresh kembali ke akun lama (Bisnis).
 - Perbaikan (`persist.js`): penunjuk akun aktif kini SELALU ditulis (kecil), walau data gagal; bila salinan akun belum ada, data ikut disimpan di kunci utama sebagai cadangan. Tes: `t_persist.mjs` kasus 9 (17 pemeriksaan).
 - Belum diverifikasi di perangkat. Bila "Gagal menyimpan" masih muncul, itu akar masalahnya (lihat v32.3).
+
+## v32.5 — Kejelasan saran harga jual (Markup vs Margin)
+- Rumus tidak berubah (benar): markup `HPP × (1+m)`, margin `HPP ÷ (1−m)`, margin ≥100% tidak terdefinisi. Pemilik bingung karena mode bawaan Margin (50% margin dari HPP 3.000 = 6.000, laba = 50% harga) dikira markup (50% markup = 4.500).
+- UI: mode bawaan form baru = Markup; label "Markup (% dari HPP)" / "Margin (% dari harga jual)"; baris rumus; Laba/unit dan Markup·Margin aktual; pesan margin ≥100% kini menjelaskan alasan + saran pakai Markup. Terverifikasi render di Chromium headless (harness).

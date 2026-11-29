@@ -1790,9 +1790,11 @@ const WalletView = ({
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-life-bg/80 text-life-soft border border-life-border/50">
-                  {acc.type}
+                  {enumLabel('accountType', acc.type, lang)}
                 </span>
-                {acc.type === 'Credit' ? (
+                {acc.type === 'Ewallet' ? (
+                  <Wallet className="w-4 h-4 text-life-accent" />
+                ) : acc.type === 'Credit' ? (
                   <CreditCard className="w-4 h-4 text-life-accent" />
                 ) : acc.type === 'Cash' ? (
                   <Banknote className="w-4 h-4 text-life-accent" />
@@ -2120,6 +2122,7 @@ const WalletView = ({
               <option value="Savings">{enumLabel('accountType', 'Savings', lang)}</option>
               <option value="Credit">{enumLabel('accountType', 'Credit', lang)}</option>
               <option value="Cash">{enumLabel('accountType', 'Cash', lang)}</option>
+              <option value="Ewallet">{enumLabel('accountType', 'Ewallet', lang)}</option>
               <option value="Investment">{enumLabel('accountType', 'Investment', lang)}</option>
             </Select>
             <Input

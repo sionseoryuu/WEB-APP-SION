@@ -11,7 +11,7 @@ const inputCls =
 const blankForm = () => ({
   name: '', productId: '', outputQty: '1', outputUnit: 'pcs',
   materials: [blankLine()], labor: [blankLine()], overhead: [blankLine()],
-  marginMode: 'margin', marginPct: '30',
+  marginMode: 'markup', marginPct: '30',
 });
 
 // Tiga komponen biaya. `qty` = jumlah/jam, `price` = harga satuan/tarif.
@@ -200,16 +200,30 @@ export default function BizHpp({ data, setData, notify, askConfirm, lang, maskBa
               <p className="text-sm font-semibold text-life-text">{L('Saran harga jual', 'Suggested selling price')}</p>
               <div className="grid grid-cols-2 gap-3">
                 <SelectField label={L('Dasar', 'Basis')} value={F.marginMode} onChange={(e) => set('marginMode', e.target.value)}>
-                  <option value="margin">{L('Margin dari harga jual', 'Margin on price')}</option>
-                  <option value="markup">{L('Markup dari HPP', 'Markup on cost')}</option>
+                  <option value="markup">{L('Markup (% dari HPP)', 'Markup (% of cost)')}</option>
+                  <option value="margin">{L('Margin (% dari harga jual)', 'Margin (% of price)')}</option>
                 </SelectField>
                 <TextField label="%" type="number" inputMode="decimal" min="0" value={F.marginPct} onChange={(e) => set('marginPct', e.target.value)} />
               </div>
               {marginInvalid ? (
-                <p className="text-xs text-[#F29B87]">{L('Margin harus di bawah 100%.', 'Margin must be below 100%.')}</p>
+                <p className="text-xs text-[#F29B87]">{L('Margin dihitung dari harga jual, jadi harus di bawah 100% (laba tidak bisa ≥ harga jual). Untuk untung lebih dari 100% dari modal, pilih Markup.', 'Margin is a share of the selling price, so it must be below 100%. To earn more than 100% over cost, choose Markup.')}</p>
               ) : (
                 <>
+                  <p className="text-[11px] text-life-muted">
+                    {F.marginMode === 'markup'
+                      ? L(`Markup: harga = HPP × (1 + ${n(F.marginPct)}%). Untung ${n(F.marginPct)}% dari HPP.`, `Markup: price = cost × (1 + ${n(F.marginPct)}%). Profit is ${n(F.marginPct)}% of cost.`)
+                      : L(`Margin: harga = HPP ÷ (1 − ${n(F.marginPct)}%). Untung ${n(F.marginPct)}% dari harga jual.`, `Margin: price = cost ÷ (1 − ${n(F.marginPct)}%). Profit is ${n(F.marginPct)}% of price.`)}
+                  </p>
                   <Row label={L('Harga jual disarankan', 'Suggested price')} value={price > 0 ? rp(price) : '—'} bold />
+                  {price > 0 && (() => {
+                    const u = unitProfit(price, calc.perUnit);
+                    return (
+                      <>
+                        <Row label={L('Laba / unit', 'Profit / unit')} value={rp(u.profit)} tone="pos" />
+                        <Row label={L('Markup · Margin', 'Markup · Margin')} value={`${u.markupPct.toFixed(1)}% · ${u.marginPct.toFixed(1)}%`} />
+                      </>
+                    );
+                  })()}
                   {linked && (
                     <>
                       <Row label={`${L('Harga jual saat ini', 'Current price')} (${linked.name})`} value={rp(linked.price)} />

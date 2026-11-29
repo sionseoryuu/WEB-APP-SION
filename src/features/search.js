@@ -9,6 +9,20 @@ export function tokenize(q) {
   return fold(q).split(/\s+/).filter(Boolean);
 }
 
+// Nama modul (ID/EN): mengetik "catatan" menampilkan semua isi modul itu.
+const MODULE_ALIASES = {
+  transactions: ['transaksi', 'transactions', 'transaction'],
+  notes: ['catatan', 'notes', 'note', 'jurnal', 'journal'],
+  tasks: ['tugas', 'tasks', 'task'],
+  contacts: ['kontak', 'contacts', 'contact'],
+  events: ['agenda', 'events', 'event'],
+  finance: ['tagihan', 'utang', 'bills', 'debts', 'langganan', 'subscriptions'],
+  growth: ['tujuan', 'goals', 'kebiasaan', 'habits', 'tabungan', 'savings'],
+  shopping: ['belanja', 'shopping'],
+};
+const moduleHit = (id, tokens) =>
+  tokens.length === 1 && tokens[0].length >= 3 && (MODULE_ALIASES[id] || []).some((a) => a.startsWith(tokens[0]));
+
 const matches = (haystack, tokens) => {
   const h = fold(haystack);
   return tokens.every((t) => h.includes(t));
@@ -37,25 +51,25 @@ export function searchAll(data, query, limit = 8) {
   push(
     'notes',
     (data.notes || [])
-      .filter((n) => matches([n.title, n.content, n.body, n.type, (n.tags || []).join(' ')].join(' '), tokens))
+      .filter((n) => moduleHit('notes', tokens) || matches([n.title, n.content, n.body, n.type, n.category, (n.tags || []).join(' ')].join(' '), tokens))
       .map((n) => ({ kind: 'note', id: n.id, title: n.title || '—', sub: String(n.content || n.body || '').replace(/\s+/g, ' ').slice(0, 80), tab: 'notes' }))
   );
   push(
     'tasks',
     (data.tasks || [])
-      .filter((t) => matches([t.title, t.description, t.category, t.priority].join(' '), tokens))
+      .filter((t) => moduleHit('tasks', tokens) || matches([t.title, t.description, t.category, t.priority].join(' '), tokens))
       .map((t) => ({ kind: 'task', id: t.id, title: t.title, sub: `${t.dueDate || ''} • ${t.status}`, task: t }))
   );
   push(
     'contacts',
     (data.contacts || [])
-      .filter((c) => matches([c.name, c.handle, c.category, c.lastTopic].join(' '), tokens))
+      .filter((c) => moduleHit('contacts', tokens) || matches([c.name, c.handle, c.category, c.lastTopic].join(' '), tokens))
       .map((c) => ({ kind: 'contact', id: c.id, title: c.name, sub: c.handle || c.category, tab: 'crm' }))
   );
   push(
     'events',
     (data.events || [])
-      .filter((e) => matches([e.title, e.location, e.notes, e.category].join(' '), tokens))
+      .filter((e) => moduleHit('events', tokens) || matches([e.title, e.location, e.notes, e.category].join(' '), tokens))
       .map((e) => ({ kind: 'event', id: e.id, title: e.title, sub: `${e.date} ${e.startTime || ''}`, event: e }))
   );
   push(

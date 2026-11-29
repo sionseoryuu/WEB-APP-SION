@@ -11,7 +11,7 @@ const L = {
   noteType: { Note: ['Catatan', 'Note'], Journal: ['Jurnal', 'Journal'] },
   noteCategory: { 'Daily Journal': ['Jurnal Harian', 'Daily Journal'], Finance: ['Keuangan', 'Finance'], Personal: ['Pribadi', 'Personal'], Work: ['Pekerjaan', 'Work'], Learning: ['Belajar', 'Learning'], Health: ['Kesehatan', 'Health'] },
   shopCategory: { Pantry: ['Bahan Pokok', 'Pantry'], Produce: ['Sayur & Buah', 'Produce'], Household: ['Rumah Tangga', 'Household'], Electronics: ['Elektronik', 'Electronics'], Personal: ['Pribadi', 'Personal'] },
-  accountType: { Checking: ['Giro', 'Checking'], Savings: ['Tabungan', 'Savings'], Credit: ['Kartu Kredit', 'Credit Card'], Cash: ['Tunai', 'Cash'], Investment: ['Investasi', 'Investment'] },
+  accountType: { Checking: ['Giro', 'Checking'], Savings: ['Tabungan', 'Savings'], Credit: ['Kartu Kredit', 'Credit Card'], Cash: ['Tunai', 'Cash'], Ewallet: ['E-Wallet', 'E-Wallet'], Investment: ['Investasi', 'Investment'] },
   assetClass: { Gold: ['Emas', 'Gold'], 'Mutual Fund': ['Reksadana', 'Mutual Fund'], Stocks: ['Saham', 'Stocks'], Bonds: ['Obligasi & SBN', 'Bonds'], Other: ['Lainnya', 'Other'] },
   billingCycle: { Monthly: ['Bulanan', 'Monthly'], Yearly: ['Tahunan', 'Yearly'], Weekly: ['Mingguan', 'Weekly'] },
   debtKind: { debt: ['Utang / Cicilan', 'Debt / Installment'], receivable: ['Piutang', 'Receivable'] },
