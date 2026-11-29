@@ -3,7 +3,7 @@
 // without forcing edits through App.jsx.
 import { withBizCategories, DEFAULT_POS } from '../business/bizLogic.js';
 
-function effectiveBudgets(budgets = [], month) {
+export function effectiveBudgets(budgets = [], month) {
   const byCat = {};
   budgets.forEach((b) => {
     if (!b.month || b.month > month) return;
@@ -13,7 +13,7 @@ function effectiveBudgets(budgets = [], month) {
 }
 
 
-const createInitialState = () => ({
+export const createInitialState = () => ({
   profile: {
     name: 'Alexander Vance',
     role: 'Executive Workspace',
@@ -617,7 +617,7 @@ const createInitialState = () => ({
   ],
 });
 
-const createEmptyState = (lang = 'id', ownerName = '') => ({
+export const createEmptyState = (lang = 'id', ownerName = '') => ({
   profile: {
     name: ownerName || (lang === 'id' ? 'Pemilik Ruang Kerja' : 'Workspace Owner'),
     role: 'Personal Life OS',
@@ -662,7 +662,7 @@ const createEmptyState = (lang = 'id', ownerName = '') => ({
 });
 
 // Ruang kerja baru dari pilihan registrasi (tipe pencatatan + nama)
-const createWorkspaceFromSetup = (lang, fallbackName, setup) => {
+export const createWorkspaceFromSetup = (lang, fallbackName, setup) => {
   const business = setup?.type === 'business';
   const id = lang === 'id';
   const name = (setup?.name || '').trim() || fallbackName;

@@ -10342,22 +10342,6 @@ function LifeOsWorkspace() {
             onExportReport={() => setExportOpen(true)}
           />
         );
-      case 'overview':
-        return (
-          <DashboardView
-            data={data}
-            derived={derived}
-            maskBalances={maskBalances}
-            t={t}
-            lang={lang}
-            onNavigate={navigateTab}
-            onOpenTxModal={(tx = null) => setTxModal({ open: true, tx })}
-            onOpenTaskModal={(task = null) => setTaskModal({ open: true, task, defaultDate: TODAY_STR })}
-            onOpenEventModal={(event = null) => setEventModal({ open: true, event, defaultDate: TODAY_STR })}
-            onToggleTask={handleToggleTask}
-            onToggleHabitToday={handleToggleHabitDate}
-          />
-        );
       case 'wallet':
         return (
           <WalletView

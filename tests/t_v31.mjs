@@ -34,10 +34,43 @@ const dir = new URL('../src/business/domain/', import.meta.url);
 const seen = new Map();
 for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js'))) {
   const src = fs.readFileSync(new URL(f, dir), 'utf8');
-  for (const m of src.matchAll(/^export\s+(?:async\s+)?(?:const|let|function|class)\s+([A-Za-z0-9_$]+)/gm)) {
+  for (const m of src.matchAll(/^[ \t]*export\s+(?:async\s+)?(?:const|let|function|class)\s+([A-Za-z0-9_$]+)/gm)) {
     if (seen.has(m[1])) assert.fail(`ekspor ganda "${m[1]}" di ${seen.get(m[1])} dan ${f}`);
     seen.set(m[1], f);
   }
 }
 check(seen.has('rp'), 'rp tetap diekspor tepat satu kali');
+// Tidak ada `case` ganda di renderModule (peringatan esbuild/Vite; klausa kedua tidak pernah jalan)
+const rm = app.slice(app.indexOf('const renderModule'));
+const labels = [...rm.slice(0, rm.indexOf('default:')).matchAll(/^\s{6}case '([a-z_0-9]+)':/gm)].map((m) => m[1]);
+check(labels.length > 10 && new Set(labels).size === labels.length, 'case ganda di renderModule: ' + labels.filter((x, i) => labels.indexOf(x) !== i).join(','));
+// Setiap impor bernama dari modul relatif harus benar-benar diekspor (Vite/Rollup gagal bila tidak).
+import path from 'node:path';
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+const srcFiles = walk(new URL('../src/', import.meta.url).pathname).filter((f) => /\.(js|jsx)$/.test(f));
+const exportsOf = (file, seenFiles = new Set()) => {
+  if (seenFiles.has(file) || !fs.existsSync(file)) return new Set();
+  seenFiles.add(file);
+  const src = fs.readFileSync(file, 'utf8');
+  const out = new Set();
+  for (const m of src.matchAll(/^[ \t]*export\s+(?:async\s+)?(?:const|let|var|function\*?|class)\s+([A-Za-z0-9_$]+)/gm)) out.add(m[1]);
+  for (const m of src.matchAll(/^[ \t]*export\s*\{([^}]*)\}/gm)) for (const part of m[1].split(',')) { const n = part.trim().split(/\s+as\s+/).pop(); if (n) out.add(n); }
+  if (/^[ \t]*export\s+default\b/m.test(src)) out.add('default');
+  for (const m of src.matchAll(/^[ \t]*export\s*\*\s*from\s*['"](\.[^'"]+)['"]/gm)) for (const n of exportsOf(path.resolve(path.dirname(file), m[1]), seenFiles)) out.add(n);
+  return out;
+};
+const missing = [];
+for (const f of srcFiles) {
+  const src = fs.readFileSync(f, 'utf8');
+  for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"]/g)) {
+    const target = path.resolve(path.dirname(f), m[2]);
+    if (!/\.(js|jsx)$/.test(target)) continue;
+    const have = exportsOf(target);
+    for (const part of m[1].split(',')) {
+      const name = part.trim().split(/\s+as\s+/)[0];
+      if (name && !have.has(name)) missing.push(`${path.relative(process.cwd(), f)} -> ${m[2]}: ${name}`);
+    }
+  }
+}
+check(missing.length === 0, 'impor bernama tanpa ekspor:\n  ' + missing.join('\n  '));
 console.log(`${ok}/${ok} pemeriksaan v31 lulus`);

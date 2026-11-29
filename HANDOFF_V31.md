@@ -23,12 +23,22 @@
 **Penyebab akar yang ditemukan**
 - `.life-page` (v16) memiliki `max-width:80rem` dan, karena berada setelah `@tailwind utilities`, menimpa `max-w-xl`/`lg:max-w-3xl` di Beranda. Sekarang `:where(.life-page)` (spesifisitas 0), sehingga kelas Tailwind per halaman berlaku. Ini analisis cascade dari source, bukan hasil render.
 
+**Perbaikan build CI (dipicu GitHub Actions merah di commit 0e85918: CI #6, Build APK #14, Deploy Pages #29, juga job lighthouse)**
+- Foto log CI menunjukkan `npm run build` (Vite) gagal; baris galat persisnya belum terlihat oleh asisten. Dua cacat yang pasti membuat build Rollup menolak ditemukan dan diperbaiki:
+  1. `src/features/dataModel.js` tidak punya satu pun `export`, padahal `App.jsx` mengimpor `effectiveBudgets`, `createInitialState`, `createEmptyState`, `createWorkspaceFromSetup`. Kini keempatnya `export`. (Test lama hanya mencocokkan teks, jadi tidak menangkapnya.)
+  2. Ekspor `rp` ganda (lihat bawah).
+- Peringatan `case 'overview'` ganda dihapus: klausa kedua (render `DashboardView` lama) tidak pernah dijalankan. Komponen `DashboardView` masih ada di `App.jsx` tetapi tidak terpakai (aman dihapus nanti).
+- `tests/t_v31.mjs` kini memeriksa SEMUA impor bernama modul relatif terhadap ekspor targetnya, serta case ganda. Terbukti mendeteksi kasus dataModel saat ekspor dicabut.
+- Bundel esbuild: 0 galat, 0 peringatan.
+- BELUM terbukti: bahwa dua cacat di atas satu-satunya penyebab. Jika CI masih merah, kirim teks galat dari Annotations / log `Run npm run build`.
+- Job `lighthouse` punya syarat aksesibilitas ≥ 90; jika build sudah hijau dan job ini masih merah, cek `lighthouse-report` / Summary. Tidak bisa dinilai dari sini.
+
 **Perbaikan terkait (bukan tampilan)**
 - `src/business/domain/text.js` dan `common.js` sama-sama mengekspor `rp` → `bizLogic.js` (`export *`) menghasilkan impor ambigu; esbuild menolak (5 galat, sudah ada sejak v28 di zip v30). `text.js` kini mengimpor `rp` dari `common.js`. API publik `bizLogic` tidak berubah. Vite/Rollup kemungkinan hanya memberi peringatan, tetapi ini rapuh.
 
 ## Status verifikasi
-- `npm test` → **26/26 suite lulus** (25 lama + `tests/t_v31.mjs`, 14 pemeriksaan).
-- Bundel esbuild: **bersih** (sebelumnya 5 galat `rp`). Peringatan lama tersisa: `case 'overview'` ganda di `App.jsx` (~baris 10235 dan 10345), tidak diubah.
+- `npm test` → **26/26 suite lulus** (25 lama + `tests/t_v31.mjs`, 16 pemeriksaan).
+- Bundel esbuild: **bersih** (sebelumnya 5 galat `rp` + 5 peringatan: 4 impor tanpa ekspor, 1 case ganda).
 - **BELUM diverifikasi:** render di browser/HP, `vite build`, Playwright/axe, Lighthouse. Perubahan layout di atas murni dari pembacaan kode dan kelas Tailwind 3.4.
 
 ## Cara memverifikasi (di CI / HP)
@@ -46,4 +56,4 @@
 5. Menu padat (temuan #10 audit) — perlu uji perangkat.
 
 ## File berubah
-`src/index.css`, `src/App.jsx` (header + shell), `src/ewallet/HomeView.jsx`, `src/business/domain/text.js`, `tests/t_v31.mjs`, `CHANGELOG.md`, `HANDOFF.md` (pointer), `HANDOFF_V31.md`.
+`src/index.css`, `src/App.jsx` (header + shell), `src/ewallet/HomeView.jsx`, `src/features/dataModel.js`, `src/business/domain/text.js`, `tests/t_v31.mjs`, `CHANGELOG.md`, `HANDOFF.md` (pointer), `HANDOFF_V31.md`.

@@ -3,8 +3,9 @@
 - Mobile: header global dipangkas ke Kembali/judul/Cari/Mask/Catat; Briefing, Bahasa, Pengaturan, Scan tetap ada di Menu/Profil. Tombol ikon header 44×44px. Orb blur latar disembunyikan di bawah `md`. Shell memakai `min-h-dvh`.
 - Desktop: Beranda dua kolom (`.life-home-grid`, `max-w-5xl`); header tidak lagi berpotensi meluap di 1024–1280px.
 - Akar masalah: `.life-page` menimpa `max-w-*` Tailwind → kini `:where(.life-page)`.
+- Perbaikan build CI: `dataModel.js` kini mengekspor 4 fungsi yang diimpor `App.jsx` (sebelumnya tanpa export → Vite gagal); `case 'overview'` mati dihapus.
 - Perbaikan: ekspor `rp` ganda di `domain/text.js` & `common.js` (impor ambigu di `bizLogic.js`); API publik tidak berubah.
-- Tes: `tests/t_v31.mjs` (14 pemeriksaan). 26/26 suite lulus; esbuild bersih. Render browser & `vite build` belum diverifikasi. Lihat `HANDOFF_V31.md`.
+- Tes: `tests/t_v31.mjs` (16 pemeriksaan, termasuk cek impor↔ekspor seluruh `src`). 26/26 suite lulus; esbuild bersih. Render browser & `vite build` belum diverifikasi. Lihat `HANDOFF_V31.md`.
 
 ## v26 — Data Layer & Maintainability
 - Extracted deterministic state templates and budget projection into `src/features/dataModel.js`.
