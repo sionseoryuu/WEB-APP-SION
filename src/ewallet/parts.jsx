@@ -125,7 +125,7 @@ export const BottomNav = ({ active, onNavigate, onMenu, menuOpen, lang, bizMode 
               >
                 <LayoutGrid className="w-7 h-7" />
               </button>
-              <span className="text-[11px] font-bold mt-1 text-life-accent tracking-wide">MENU</span>
+              <span className="text-[11px] font-bold -mt-0.5 text-life-accent tracking-wide">MENU</span>
             </div>
           )
         )}

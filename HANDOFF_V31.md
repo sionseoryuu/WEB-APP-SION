@@ -1,6 +1,6 @@
 # HANDOFF v31 — Rapikan Tampilan Desktop & Mobile (BACA INI DULU)
 
-> Ditulis agar sesi/asisten berikutnya bisa lanjut tanpa riwayat percakapan. Baca juga `HANDOFF.md` (konteks pemilik, bloker rilis) dan `HANDOFF_V30.md` (Drive).
+> Ditulis agar sesi/asisten berikutnya bisa lanjut tanpa riwayat percakapan. Baca juga `HANDOFF.md` (konteks pemilik, bloker rilis) dan `docs/history/HANDOFF_V30.md` (Drive).
 
 ## Konteks pemilik & cara kerja (ringkas dari HANDOFF.md)
 - Pemilik bekerja dari HP: upload zip lewat **Zip2Git** ke repo `sionseoryuu/WEB-APP-SION` (GitHub Pages). `vite build` hanya terverifikasi lewat **GitHub Actions (`ci.yml`)**.
@@ -36,8 +36,18 @@
 **Perbaikan terkait (bukan tampilan)**
 - `src/business/domain/text.js` dan `common.js` sama-sama mengekspor `rp` → `bizLogic.js` (`export *`) menghasilkan impor ambigu; esbuild menolak (5 galat, sudah ada sejak v28 di zip v30). `text.js` kini mengimpor `rp` dari `common.js`. API publik `bizLogic` tidak berubah. Vite/Rollup kemungkinan hanya memberi peringatan, tetapi ini rapuh.
 
+## v31.1 — Perbaikan dari screenshot HP nyata (Mode Bisnis)
+Build sudah hijau di CI setelah perbaikan ekspor. Dari screenshot Beranda Bisnis di HP:
+- **Teks "Tersimpan di perangkat ini" tertimpa chip workspace** → penyebab: `inline-flex` + `truncate` pada baris status (nowrap, tidak bisa dipotong) di samping chip. Kini baris status `flex` dengan `<span class="truncate">` di dalamnya.
+- **Nama toko tampil dua kali** (judul + chip) → di mobile chip jadi ikon + panah saja (`labelClassName="hidden sm:inline"`); nama akun tetap ada di `aria-label`/`title`. Di ≥640px nama tampil lagi; di ≥1024px chip & tombol mata di header halaman disembunyikan karena header global desktop sudah memilikinya.
+- **Tab Ringkasan/Kasir/Produk/Gaji/Aset/Laporan**: tab aktif yang di luar layar (mis. Laporan) kini digulirkan ke tengah; ditambah scroll-snap.
+- **Label "Utang/Piutang"** diberi titik putus (zero-width space) agar membungkus rapi di layar sempit, bukan meluap ke kolom sebelah.
+- **Label "MENU"** di navigasi bawah naik ±6px agar sejajar dengan label Beranda/Aktivitas/Kasir/Profil (selisih diukur dari screenshot; belum dicek ulang di perangkat).
+- Test penjaga: tidak boleh ada `inline-flex` + `truncate` pada elemen yang sama di seluruh `src` (tes `t_v31`).
+- Belum dicek: halaman Aktivitas, Profil, Kasir, Produk, Gaji, Aset, Laporan, dan semua modul Menu di HP. Kirim screenshot bila ada yang masih menabrak/tidak rapi.
+
 ## Status verifikasi
-- `npm test` → **26/26 suite lulus** (25 lama + `tests/t_v31.mjs`, 16 pemeriksaan).
+- `npm test` → **26/26 suite lulus** (25 lama + `tests/t_v31.mjs`, 22 pemeriksaan).
 - Bundel esbuild: **bersih** (sebelumnya 5 galat `rp` + 5 peringatan: 4 impor tanpa ekspor, 1 case ganda).
 - **BELUM diverifikasi:** render di browser/HP, `vite build`, Playwright/axe, Lighthouse. Perubahan layout di atas murni dari pembacaan kode dan kelas Tailwind 3.4.
 
@@ -48,6 +58,12 @@
 4. Uji akses ke Briefing, Scan, Bahasa, Profil dari Menu/Profil.
 5. Jika grafik 7 hari & kategori teratas tampak tidak sejajar tingginya, atur `align-items` di `.life-home-grid` (sekarang `stretch`).
 
+## Pembersihan repo (v31.1)
+- Dihapus: `DashboardView` (463 baris, tidak terjangkau sejak `case 'overview'` ganda) dan `MotionReveal` (yatim setelahnya) dari `App.jsx`; `BUILD_STATUS.md` (usang: menyebut install npm timeout, padahal CI kini membangun).
+- Dipindah ke `docs/history/`: `HANDOFF_V24`–`V30` dan catatan fitur `V24_`–`V30_*.md`. Di akar tinggal `HANDOFF.md` (konteks pemilik) + `HANDOFF_V31.md` (terbaru).
+- Dibiarkan sengaja: `src/features/migrations.js` + test-nya (tidak dipakai aplikasi; dicatat di CHANGELOG V2, tunggu keputusan pemilik), `docs/SECURITY_REPORT.md` & `docs/QA_V21.md` (dibaca test), 37 ekspor kecil yang hanya dipakai internal modulnya (tidak berbahaya).
+- Impor ikon lucide yang kini tak terpakai di `App.jsx` belum dibersihkan (tree-shaking membuangnya di build; kosmetik saja).
+
 ## Risiko terbuka / backlog (urut saran)
 1. Halaman `ActivityView`, `ProfileView`, `BusinessView` masih `max-w-xl lg:max-w-3xl` (kolom sempit di desktop). Belum diubah karena butuh lihat render; kandidat `lg:max-w-4xl` + grid dua kolom untuk Bisnis.
 2. `ParallaxLayer` menjalankan `requestAnimationFrame` + 3× `getComputedStyle` per frame, juga saat disembunyikan CSS. Sebaiknya jangan dirender sama sekali di layar kecil / `prefers-reduced-motion`.
@@ -56,4 +72,4 @@
 5. Menu padat (temuan #10 audit) — perlu uji perangkat.
 
 ## File berubah
-`src/index.css`, `src/App.jsx` (header + shell), `src/ewallet/HomeView.jsx`, `src/features/dataModel.js`, `src/business/domain/text.js`, `tests/t_v31.mjs`, `CHANGELOG.md`, `HANDOFF.md` (pointer), `HANDOFF_V31.md`.
+`src/index.css`, `src/App.jsx` (header + shell), `src/ewallet/HomeView.jsx`, `src/ewallet/parts.jsx`, `src/business/BusinessView.jsx`, `src/features/WorkspaceSwitcher.jsx`, `src/features/dataModel.js`, `src/business/domain/text.js`, `tests/t_v31.mjs`, `CHANGELOG.md`, `HANDOFF.md` (pointer), `HANDOFF_V31.md`.

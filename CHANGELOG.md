@@ -5,7 +5,9 @@
 - Akar masalah: `.life-page` menimpa `max-w-*` Tailwind → kini `:where(.life-page)`.
 - Perbaikan build CI: `dataModel.js` kini mengekspor 4 fungsi yang diimpor `App.jsx` (sebelumnya tanpa export → Vite gagal); `case 'overview'` mati dihapus.
 - Perbaikan: ekspor `rp` ganda di `domain/text.js` & `common.js` (impor ambigu di `bizLogic.js`); API publik tidak berubah.
-- Tes: `tests/t_v31.mjs` (16 pemeriksaan, termasuk cek impor↔ekspor seluruh `src`). 26/26 suite lulus; esbuild bersih. Render browser & `vite build` belum diverifikasi. Lihat `HANDOFF_V31.md`.
+- v31.1 (dari screenshot HP): header Mode Bisnis tidak lagi saling menimpa (status sinkron dipotong rapi, chip workspace ikon saja di mobile), tab aktif digulirkan ke tampilan, label Utang/Piutang membungkus rapi, label MENU sejajar.
+- Pembersihan: hapus `DashboardView` & `MotionReveal` (kode mati, ±490 baris) dan `BUILD_STATUS.md` (usang); handoff/catatan v24–v30 dipindah ke `docs/history/`.
+- Tes: `tests/t_v31.mjs` (22 pemeriksaan, termasuk cek impor↔ekspor seluruh `src`). 26/26 suite lulus; esbuild bersih. Render browser & `vite build` belum diverifikasi. Lihat `HANDOFF_V31.md`.
 
 ## v26 — Data Layer & Maintainability
 - Extracted deterministic state templates and budget projection into `src/features/dataModel.js`.

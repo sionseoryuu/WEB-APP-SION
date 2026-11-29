@@ -9,20 +9,22 @@ const TYPE_META = {
 };
 
 // Pil kecil di Beranda: menampilkan akun aktif, ketuk untuk beralih
-export const WorkspaceChip = ({ current, lang, onClick, className = '' }) => {
+export const WorkspaceChip = ({ current, lang, onClick, className = '', labelClassName = '' }) => {
   const meta = TYPE_META[current?.type] || TYPE_META.personal;
   const Icon = meta.icon;
+  const name = current?.name || (lang === 'id' ? meta.id : meta.en);
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={lang === 'id' ? 'Beralih akun' : 'Switch account'}
+      aria-label={`${lang === 'id' ? 'Beralih akun' : 'Switch account'}: ${name}`}
+      title={name}
       className={`inline-flex items-center gap-1.5 max-w-full pl-2 pr-2.5 py-1.5 rounded-full bg-life-surface border border-life-border/60 text-life-text active:scale-95 transition-transform ${className}`}
     >
       <span className="w-5 h-5 rounded-full bg-life-accent/20 text-life-accent flex items-center justify-center shrink-0">
         <Icon className="w-3 h-3" />
       </span>
-      <span className="text-xs font-semibold truncate">{current?.name || (lang === 'id' ? meta.id : meta.en)}</span>
+      <span className={`text-xs font-semibold truncate ${labelClassName}`}>{name}</span>
       <ChevronDown className="w-3.5 h-3.5 text-life-muted shrink-0" />
     </button>
   );

@@ -73,4 +73,22 @@ for (const f of srcFiles) {
   }
 }
 check(missing.length === 0, 'impor bernama tanpa ekspor:\n  ' + missing.join('\n  '));
+// v31.1: header Mode Bisnis (screenshot HP: teks status tertimpa chip workspace)
+const biz = read('src/business/BusinessView.jsx');
+const chip = read('src/features/WorkspaceSwitcher.jsx');
+check(/flex items-center gap-1 mt-0\.5 text-xs min-w-0/.test(biz) && /<span className="truncate">/.test(biz), 'teks status sinkron dipotong (truncate) di dalam flex, bukan meluap');
+check(/labelClassName="hidden sm:inline"/.test(biz) && /labelClassName = ''/.test(chip), 'chip workspace ringkas (ikon saja) di mobile');
+check(/aria-label=\{`\$\{lang === 'id' \? 'Beralih akun' : 'Switch account'\}: \$\{name\}`\}/.test(chip), 'nama akun tetap ada untuk pembaca layar');
+check(/scrollIntoView/.test(biz) && /tabsRef/.test(biz), 'tab bisnis aktif digulirkan ke tampilan');
+check(/-mt-0\.5 text-life-accent tracking-wide/.test(read('src/ewallet/parts.jsx')), 'label MENU sejajar dengan label tab lain');
+// Penjaga regresi: inline-flex + truncate pada elemen yang sama tidak memotong teks (display inline-flex membuat teks meluap)
+const bad = [];
+for (const f of srcFiles) {
+  const src = fs.readFileSync(f, 'utf8');
+  for (const m of src.matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\})/g)) {
+    const c = m[1] || m[2] || '';
+    if (/(^|\s)inline-flex(\s|$)/.test(c) && /(^|\s)truncate(\s|$)/.test(c)) bad.push(path.relative(process.cwd(), f) + ': ' + c.slice(0, 60));
+  }
+}
+check(bad.length === 0, 'inline-flex + truncate pada elemen yang sama:\n  ' + bad.join('\n  '));
 console.log(`${ok}/${ok} pemeriksaan v31 lulus`);

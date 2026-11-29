@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { ChevronLeft, Eye, EyeOff, Store, ShoppingCart, Package, Users, BarChart3, Plus, ScanLine, AlertTriangle, HandCoins, Landmark } from 'lucide-react';
 import { TxRow } from '../ewallet/parts.jsx';
 import BizPOS from './BizPOS.jsx';
@@ -27,6 +27,11 @@ export default function BusinessView(props) {
   const current = BIZ_TABS.find((t) => t.id === section) || BIZ_TABS[0];
   const shop = data.pos?.shopName || data.profile.name;
   const shared = { data, setData, notify, askConfirm, lang, maskBalances };
+  const tabsRef = useRef(null);
+  // Tab aktif yang berada di luar layar (mis. Laporan) digulirkan ke tengah
+  useEffect(() => {
+    tabsRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  }, [section]);
 
   return (
     <div className="space-y-4 max-w-xl mx-auto lg:max-w-3xl">
@@ -39,8 +44,9 @@ export default function BusinessView(props) {
         <div className="flex-1 min-w-0">
           <p className="text-[11px] text-life-muted">{L('Mode Bisnis', 'Business Mode')}</p>
           <h1 className="text-lg font-bold text-life-text truncate">{section === 'dashboard' ? shop : L(current.id_, current.en)}</h1>
-          <span className={`inline-flex items-center gap-1 mt-0.5 text-xs truncate ${cloudNeedsAuth || syncStatus === 'offline' || syncStatus === 'conflict' || syncStatus === 'auth' ? 'text-[#D9A441]' : 'text-life-muted'}`} role="status" aria-live="polite">
+          <span className={`flex items-center gap-1 mt-0.5 text-xs min-w-0 ${cloudNeedsAuth || syncStatus === 'offline' || syncStatus === 'conflict' || syncStatus === 'auth' ? 'text-[#D9A441]' : 'text-life-muted'}`} role="status" aria-live="polite">
             <Cloud className="w-3 h-3 shrink-0" />
+            <span className="truncate">
             {cloudNeedsAuth || syncStatus === 'auth'
               ? L('Sambungkan ulang Google', 'Reconnect Google')
               : isGoogle && !cloudReady
@@ -54,21 +60,22 @@ export default function BusinessView(props) {
                       : isGoogle
                         ? L('Tersinkron ke Google Drive', 'Synced to Google Drive')
                         : L('Tersimpan di perangkat ini', 'Saved on this device')}
+            </span>
           </span>
         </div>
-        {onOpenSwitcher && <WorkspaceChip current={currentWs} lang={lang} onClick={onOpenSwitcher} className="max-w-[120px] shrink" />}
-        <button onClick={onToggleMask} className="p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted" aria-label={L('Sembunyikan saldo', 'Hide balances')}>
+        {onOpenSwitcher && <WorkspaceChip current={currentWs} lang={lang} onClick={onOpenSwitcher} className="shrink-0 sm:max-w-[160px] lg:hidden" labelClassName="hidden sm:inline" />}
+        <button onClick={onToggleMask} className="life-header-icon inline-flex items-center justify-center shrink-0 p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted lg:hidden" aria-label={L('Sembunyikan saldo', 'Hide balances')}>
           {maskBalances ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
         </button>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none]">
+      <div ref={tabsRef} className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none] snap-x scroll-px-3">
         {BIZ_TABS.map((t) => (
           <button
             key={t.id}
             onClick={() => onNavigate(t.id)}
             aria-current={section === t.id ? 'page' : undefined}
-            className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-semibold border transition-colors ${
+            className={`shrink-0 snap-start inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-semibold border transition-colors ${
               section === t.id ? 'bg-life-accent text-life-bg border-life-accent' : 'bg-life-surface text-life-muted border-life-border/50'
             }`}
           >
@@ -113,7 +120,7 @@ function BizHome({ data, derived, lang, maskBalances, onNavigate, onOpenTx, onOp
     { icon: Landmark, label: L('Aset', 'Assets'), go: () => onNavigate('biz_assets') },
     { icon: BarChart3, label: L('Laporan', 'Reports'), go: () => onNavigate('biz_reports') },
     { icon: ScanLine, label: L('Scan Struk', 'Scan'), go: onOpenReceipt },
-    { icon: HandCoins, label: L('Utang/Piutang', 'Debts'), go: () => onNavigate('debts') },
+    { icon: HandCoins, label: L('Utang/\u200BPiutang', 'Debts'), go: () => onNavigate('debts') },
   ];
 
   return (
