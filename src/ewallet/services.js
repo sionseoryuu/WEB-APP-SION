@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Wallet, PieChart, PiggyBank, TrendingUp, Repeat, HandCoins, CalendarDays, CheckSquare,
-  Calendar, Flame, Target, HeartHandshake, FileText, ShoppingCart, BarChart3, Star, Bell, Lock, Store, Package, Users, Landmark,
+  Calendar, Flame, Target, HeartHandshake, FileText, ShoppingCart, BarChart3, Star, Bell, Lock, Store, Package, Users, Landmark, Calculator,
 } from 'lucide-react';
 
 // Semua modul LIFE OS dikelompokkan seperti "layanan" di e-wallet
@@ -66,6 +66,7 @@ export const BIZ_GROUP = {
     { id: 'dashboard', icon: Store, label: { id: 'Ringkasan', en: 'Overview' } },
     { id: 'biz_pos', icon: ShoppingCart, label: { id: 'Kasir', en: 'POS' } },
     { id: 'biz_stock', icon: Package, label: { id: 'Produk & Stok', en: 'Products' } },
+    { id: 'biz_hpp', icon: Calculator, label: { id: 'HPP (BBB + BTKL + BOP)', en: 'COGM (DM + DL + FOH)' } },
     { id: 'biz_payroll', icon: Users, label: { id: 'Gaji', en: 'Payroll' } },
     { id: 'biz_assets', icon: Landmark, label: { id: 'Aset Tetap', en: 'Fixed Assets' } },
     { id: 'biz_reports', icon: BarChart3, label: { id: 'Laba Rugi, Arus Kas & Neraca', en: 'P&L, Cash Flow & Balance' } },

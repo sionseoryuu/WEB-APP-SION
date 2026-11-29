@@ -98,4 +98,4 @@ Focus: real browser performance foundations. Run `npm test`, `npm run build`, `n
 
 
 ## v31 — Tampilan desktop & mobile
-Lihat `HANDOFF_V31.md` (baca dulu untuk sesi berikutnya): header mobile dipangkas, Beranda dua kolom di desktop, perbaikan `.life-page` dan ekspor `rp` ganda. Render browser belum diverifikasi.
+Lihat `HANDOFF_V32.md` (baca dulu untuk sesi berikutnya; fitur HPP BBB+BTKL+BOP). Sebelumnya `docs/history/HANDOFF_V31.md`: header mobile dipangkas, Beranda dua kolom di desktop, perbaikan `.life-page` dan ekspor `rp` ganda. Render browser belum diverifikasi.

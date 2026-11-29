@@ -7,5 +7,6 @@ export * from './domain/stock.js';
 export * from './domain/payroll.js';
 export * from './domain/text.js';
 export * from './domain/assets.js';
+export * from './domain/hpp.js';
 export * from './domain/cashflow.js';
 export * from './domain/sales.js';

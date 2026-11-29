@@ -1,6 +1,6 @@
 // Validasi & ringkasan dampak restore. Murni, tanpa efek samping.
 const len = (x) => (Array.isArray(x) ? x.length : 0);
-const COLS = ['accounts', 'transactions', 'debts', 'sales', 'products', 'employees', 'assets'];
+const COLS = ['accounts', 'transactions', 'debts', 'sales', 'products', 'employees', 'assets', 'hppRecords'];
 
 export const isValidBackup = (o) => !!o && Array.isArray(o.accounts) && Array.isArray(o.transactions);
 

@@ -6,7 +6,7 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 let pass = 0, fail = 0;
 const ok = (name, cond) => { cond ? pass++ : fail++; console.log(`${cond ? 'OK  ' : 'GAGAL'} ${name}`); };
 const facade = read('src/business/bizLogic.js');
-const domain = ['common','accounting','reports','stock','payroll','text','assets','cashflow','sales'];
+const domain = ['common','accounting','reports','stock','payroll','text','assets','hpp','cashflow','sales'];
 
 ok('business domain directory exists', fs.existsSync(path.join(root, 'src/business/domain')));
 domain.forEach((name) => ok(`${name} domain module exists`, fs.existsSync(path.join(root, `src/business/domain/${name}.js`))));

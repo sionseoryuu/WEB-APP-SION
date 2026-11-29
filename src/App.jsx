@@ -9705,6 +9705,7 @@ function LifeOsWorkspace() {
     switch (activeTab) {
       case 'biz_pos':
       case 'biz_stock':
+      case 'biz_hpp':
       case 'biz_payroll':
       case 'biz_assets':
       case 'biz_reports':
@@ -10044,7 +10045,7 @@ function LifeOsWorkspace() {
 
   // Halaman dengan header sendiri (gaya e-wallet) & penanda tab aktif di navigasi bawah
   const PRIMARY_TABS = ['dashboard', 'activity', 'wallet', 'profile', 'biz_pos'];
-  const ownHeader = ['dashboard', 'activity', 'profile', 'biz_pos', 'biz_stock', 'biz_payroll', 'biz_assets', 'biz_reports'].includes(activeTab);
+  const ownHeader = ['dashboard', 'activity', 'profile', 'biz_pos', 'biz_stock', 'biz_hpp', 'biz_payroll', 'biz_assets', 'biz_reports'].includes(activeTab);
   const navActive = PRIMARY_TABS.includes(activeTab) ? activeTab : 'dashboard';
 
   const allNavItems = NAV_GROUPS.flatMap((g) => g.items);

@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { ChevronLeft, Eye, EyeOff, Store, ShoppingCart, Package, Users, BarChart3, Plus, ScanLine, AlertTriangle, HandCoins, Landmark } from 'lucide-react';
+import { ChevronLeft, Eye, EyeOff, Store, ShoppingCart, Package, Users, BarChart3, Plus, ScanLine, AlertTriangle, HandCoins, Landmark, Calculator } from 'lucide-react';
 import { TxRow } from '../ewallet/parts.jsx';
 import BizPOS from './BizPOS.jsx';
 import BizStock from './BizStock.jsx';
 import BizPayroll from './BizPayroll.jsx';
 import BizReports from './BizReports.jsx';
 import BizAssets from './BizAssets.jsx';
+import BizHpp from './BizHpp.jsx';
 import { bizData, incomeStatement, lowStock, monthRange, rp, salesSummary, n, thisMonthKey } from './bizLogic.js';
 import { Stat, Row, SectionLabel } from './bizUi.jsx';
 import { todayYmd } from '../features/dates.js';
@@ -16,6 +17,7 @@ export const BIZ_TABS = [
   { id: 'dashboard', icon: Store, id_: 'Ringkasan', en: 'Overview' },
   { id: 'biz_pos', icon: ShoppingCart, id_: 'Kasir', en: 'POS' },
   { id: 'biz_stock', icon: Package, id_: 'Produk', en: 'Products' },
+  { id: 'biz_hpp', icon: Calculator, id_: 'HPP', en: 'COGM' },
   { id: 'biz_payroll', icon: Users, id_: 'Gaji', en: 'Payroll' },
   { id: 'biz_assets', icon: Landmark, id_: 'Aset', en: 'Assets' },
   { id: 'biz_reports', icon: BarChart3, id_: 'Laporan', en: 'Reports' },
@@ -87,6 +89,7 @@ export default function BusinessView(props) {
       {section === 'dashboard' && <BizHome {...shared} derived={derived} onNavigate={onNavigate} onOpenTx={onOpenTx} onOpenReceipt={onOpenReceipt} />}
       {section === 'biz_pos' && <BizPOS {...shared} />}
       {section === 'biz_stock' && <BizStock {...shared} />}
+      {section === 'biz_hpp' && <BizHpp {...shared} />}
       {section === 'biz_payroll' && <BizPayroll {...shared} />}
       {section === 'biz_assets' && <BizAssets {...shared} />}
       {section === 'biz_reports' && <BizReports data={data} notify={notify} lang={lang} maskBalances={maskBalances} />}

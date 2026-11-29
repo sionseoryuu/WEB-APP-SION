@@ -1,4 +1,12 @@
 
+## v32 — Fitur HPP Produksi: BBB + BTKL + BOP (29 Nov 2026)
+- Mode Bisnis: tab baru **HPP** (juga di Menu → Bisnis). Hitung Harga Pokok Produksi = Biaya Bahan Baku + Biaya Tenaga Kerja Langsung + Biaya Overhead Pabrik, dibagi jumlah hasil produksi → HPP per unit. Tiap komponen berisi banyak baris (nama × jumlah × harga satuan).
+- Hasil: total per komponen, total HPP, HPP per unit, porsi BBB/BTKL/BOP (bar), saran harga jual (margin dari harga jual atau markup dari HPP) dan laba/unit terhadap harga jual produk tertaut.
+- Perhitungan disimpan di `data.hppRecords` (kunci baru; data lama tanpa kunci ini tetap aman). Bisa diedit/dihapus. Tombol "Terapkan ke harga modal produk" menyalin HPP/unit ke `cost` produk tertaut (setara mengubah Harga modal manual di Produk; berlaku untuk penjualan berikutnya).
+- Tidak mengubah jurnal/laporan: fitur ini kalkulator & pencatatan biaya produksi, belum membuat jurnal produksi.
+- Kode: `src/business/domain/hpp.js` (logika murni), `src/business/BizHpp.jsx` (UI), terpasang lewat `bizLogic.js`, `BusinessView.jsx`, `App.jsx`, `services.js`, `restoreGuard.js`.
+- Tes: `tests/t_hpp.mjs` (8 uji); `t_v28` diperbarui (daftar domain + `hpp`). 27/27 suite lulus; esbuild bersih; render SSR daftar HPP lulus. Form (Sheet), render browser, dan `vite build` belum diverifikasi. Lihat `HANDOFF_V32.md`.
+
 ## v31 — Rapikan Tampilan Desktop & Mobile (29 Nov 2026)
 - Mobile: header global dipangkas ke Kembali/judul/Cari/Mask/Catat; Briefing, Bahasa, Pengaturan, Scan tetap ada di Menu/Profil. Tombol ikon header 44×44px. Orb blur latar disembunyikan di bawah `md`. Shell memakai `min-h-dvh`.
 - Desktop: Beranda dua kolom (`.life-home-grid`, `max-w-5xl`); header tidak lagi berpotensi meluap di 1024–1280px.
