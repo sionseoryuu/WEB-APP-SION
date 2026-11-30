@@ -7967,6 +7967,41 @@ function LifeOsWorkspace() {
     }
   }, [saveCloudMeta]);
 
+  // Sambungkan ulang Google: minta izin baru (jendela Google), lalu sinkron langsung.
+  // cloudPush saja tidak cukup: ia berhenti bila tidak ada perubahan lokal, sehingga status "perlu sambungkan ulang" tak pernah hilang.
+  const reconnectingRef = useRef(false);
+  const cloudReconnect = useCallback(async () => {
+    if (reconnectingRef.current) return;
+    reconnectingRef.current = true;
+    const id = lang === 'id';
+    setSyncStatus('syncing');
+    try {
+      const { profile } = await signInWithGoogle(); // dipanggil langsung dari klik agar jendela Google tidak diblokir
+      const expected = currentUser?.baseKey || currentUser?.workspaceKey || '';
+      if (expected && `g_${profile.sub}` !== expected) {
+        forgetDriveToken();
+        setSyncStatus('auth');
+        notify(id ? 'Akun Google berbeda dari akun yang dipakai di aplikasi ini. Pilih akun yang sama.' : 'That Google account differs from the one used in this app. Choose the same account.');
+        return;
+      }
+      setCloudNeedsAuth(false);
+      cloudRef.current.busy = false;
+      await cloudPush(false);
+      await cloudPull();
+      if (hashData(cloudDataRef.current) === cloudRef.current.hash) setSyncStatus('synced');
+      notify(id ? 'Google tersambung kembali.' : 'Google reconnected.');
+    } catch (e) {
+      setSyncStatus('auth');
+      setCloudNeedsAuth(true);
+      const msg = String(e?.message || e);
+      notify(/popup|cancel|closed|access_denied/i.test(msg)
+        ? (id ? 'Penyambungan Google dibatalkan.' : 'Google reconnect cancelled.')
+        : (id ? 'Gagal menyambungkan Google. Coba lagi.' : 'Could not reconnect Google. Try again.'));
+    } finally {
+      reconnectingRef.current = false;
+    }
+  }, [lang, currentUser, cloudPush, cloudPull, notify]);
+
   // Konflik sinkron: Drive berisi versi lebih baru dari perangkat lain padahal perangkat ini punya perubahan belum terkirim.
   // Tidak pernah menimpa diam-diam. "Muat dari Drive" menyimpan data perangkat ini dulu sebagai salinan pra-restore.
   conflictRef.current = async () => {
@@ -9702,6 +9737,7 @@ function LifeOsWorkspace() {
       isGoogle={isGoogle}
       cloudReady={cloudReady}
       cloudNeedsAuth={cloudNeedsAuth}
+      onReconnect={cloudReconnect}
       section={section}
       data={data}
       setData={setData}
@@ -9740,6 +9776,7 @@ function LifeOsWorkspace() {
             isGoogle={isGoogle}
             cloudReady={cloudReady}
             cloudNeedsAuth={cloudNeedsAuth}
+            onReconnect={cloudReconnect}
             onToggleMask={() => setMaskBalances((prev) => !prev)}
             onNavigate={navigateTab}
             onOpenTx={(tx = null) => setTxModal({ open: true, tx })}
@@ -10208,7 +10245,7 @@ function LifeOsWorkspace() {
             {cloudNeedsAuth && (
               <button
                 type="button"
-                onClick={() => cloudPush(true)}
+                onClick={cloudReconnect}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#D9A441]/15 border border-[#D9A441]/50 text-[11px] font-semibold text-life-text"
               >
                 <Cloud className="w-3.5 h-3.5 text-[#D9A441]" />

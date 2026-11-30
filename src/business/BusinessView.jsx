@@ -24,7 +24,7 @@ export const BIZ_TABS = [
 ];
 
 export default function BusinessView(props) {
-  const { section, data, setData, derived, lang, maskBalances, onToggleMask, notify, askConfirm, onNavigate, onOpenTx, onOpenReceipt, currentWs, onOpenSwitcher, syncStatus = 'synced', isGoogle = false, cloudReady = false, cloudNeedsAuth = false } = props;
+  const { section, data, setData, derived, lang, maskBalances, onToggleMask, notify, askConfirm, onNavigate, onOpenTx, onOpenReceipt, currentWs, onOpenSwitcher, syncStatus = 'synced', isGoogle = false, cloudReady = false, cloudNeedsAuth = false, onReconnect } = props;
   const L = (a, e) => (lang === 'id' ? a : e);
   const current = BIZ_TABS.find((t) => t.id === section) || BIZ_TABS[0];
   const shop = data.pos?.shopName || data.profile.name;
@@ -34,6 +34,10 @@ export default function BusinessView(props) {
   useEffect(() => {
     tabsRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
   }, [section]);
+
+  const needsReconnect = (cloudNeedsAuth || syncStatus === 'auth') && typeof onReconnect === 'function';
+  const Tag = needsReconnect ? 'button' : 'span';
+  const tagProps = needsReconnect ? { type: 'button', onClick: onReconnect, disabled: syncStatus === 'syncing' } : {};
 
   return (
     <div className="space-y-4 max-w-xl mx-auto lg:max-w-3xl">
@@ -46,7 +50,7 @@ export default function BusinessView(props) {
         <div className="flex-1 min-w-0">
           <p className="text-[11px] text-life-muted">{L('Mode Bisnis', 'Business Mode')}</p>
           <h1 className="text-lg font-bold text-life-text truncate">{section === 'dashboard' ? shop : L(current.id_, current.en)}</h1>
-          <span className={`flex items-center gap-1 mt-0.5 text-xs min-w-0 ${cloudNeedsAuth || syncStatus === 'offline' || syncStatus === 'conflict' || syncStatus === 'auth' ? 'text-[#D9A441]' : 'text-life-muted'}`} role="status" aria-live="polite">
+          <Tag {...tagProps} className={`flex items-center gap-1 mt-0.5 text-xs min-w-0 ${needsReconnect ? 'underline underline-offset-2 active:opacity-70 text-left' : ''} ${cloudNeedsAuth || syncStatus === 'offline' || syncStatus === 'conflict' || syncStatus === 'auth' ? 'text-[#D9A441]' : 'text-life-muted'}`} role={needsReconnect ? undefined : "status"} aria-live="polite">
             <Cloud className="w-3 h-3 shrink-0" />
             <span className="truncate">
             {cloudNeedsAuth || syncStatus === 'auth'
@@ -63,7 +67,7 @@ export default function BusinessView(props) {
                         ? L('Tersinkron ke Google Drive', 'Synced to Google Drive')
                         : L('Tersimpan di perangkat ini', 'Saved on this device')}
             </span>
-          </span>
+          </Tag>
         </div>
         {onOpenSwitcher && <WorkspaceChip current={currentWs} lang={lang} onClick={onOpenSwitcher} className="shrink-0 sm:max-w-[160px] lg:hidden" labelClassName="hidden sm:inline" />}
         <button onClick={onToggleMask} className="life-header-icon inline-flex items-center justify-center shrink-0 p-2.5 rounded-xl bg-life-surface border border-life-border/50 text-life-muted lg:hidden" aria-label={L('Sembunyikan saldo', 'Hide balances')}>

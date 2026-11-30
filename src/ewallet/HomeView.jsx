@@ -16,10 +16,13 @@ const PINNED_SERVICE_IDS = ['budgets', 'savings', 'tasks', 'habits'];
 export default function HomeView({
   data, derived, lang, maskBalances, onToggleMask, onNavigate,
   onOpenTx, onOpenReceipt, onOpenSplit, onOpenPayday, onOpenBriefing, onOpenMenu,
-  onOpenSearch, onOpenWeekly, onUseTemplate, currentWs, onOpenSwitcher, syncStatus = 'synced', isGoogle = false, cloudReady = false, cloudNeedsAuth = false,
+  onOpenSearch, onOpenWeekly, onUseTemplate, currentWs, onOpenSwitcher, syncStatus = 'synced', isGoogle = false, cloudReady = false, cloudNeedsAuth = false, onReconnect,
 }) {
   const [, forceTick] = React.useState(0);
   const L = (idText, enText) => (lang === 'id' ? idText : enText);
+  const needsReconnect = (cloudNeedsAuth || syncStatus === 'auth') && typeof onReconnect === 'function';
+  const Tag = needsReconnect ? 'button' : 'span';
+  const tagProps = needsReconnect ? { type: 'button', onClick: onReconnect, disabled: syncStatus === 'syncing' } : {};
   const { profile } = data;
   const currency = profile.currency;
   const sec = { balance: true, shortcuts: true, today: true, services: true, activity: true, ...(profile.homeSections || {}) };
@@ -90,7 +93,7 @@ export default function HomeView({
           <p className="text-[11px] text-life-muted">{greet}</p>
           <p className="text-base font-semibold text-life-text truncate">{profile.name}</p>
           {onOpenSwitcher && <WorkspaceChip current={currentWs} lang={lang} onClick={onOpenSwitcher} className="mt-1" />}
-          <span className={`inline-flex items-center gap-1 mt-1 text-xs ${cloudNeedsAuth || syncStatus === 'offline' || syncStatus === 'conflict' || syncStatus === 'auth' ? 'text-[#D9A441]' : 'text-life-muted'}`} role="status" aria-live="polite">
+          <Tag {...tagProps} className={`inline-flex items-center gap-1 mt-1 text-xs ${needsReconnect ? 'underline underline-offset-2 active:opacity-70' : ''} ${cloudNeedsAuth || syncStatus === 'offline' || syncStatus === 'conflict' || syncStatus === 'auth' ? 'text-[#D9A441]' : 'text-life-muted'}`} role={needsReconnect ? undefined : "status"} aria-live="polite">
             <Cloud className="w-3 h-3" />
             {cloudNeedsAuth || syncStatus === 'auth'
               ? L('Perlu sambungkan ulang Google', 'Reconnect Google')
@@ -105,7 +108,7 @@ export default function HomeView({
                     : isGoogle
                       ? L('Tersinkron ke Google Drive', 'Synced to Google Drive')
                       : L('Tersimpan di perangkat ini', 'Saved on this device')}
-          </span>
+          </Tag>
         </div>
         <button onClick={onOpenSearch} className="life-icon-button bg-life-surface border border-life-border/50 text-life-muted life-press" aria-label={L('Cari', 'Search')}>
           <Search className="w-4 h-4" />
