@@ -1221,6 +1221,16 @@ const ProgressBar = ({ value, max = 100, tone = 'bronze', height = 'h-2' }) => {
   );
 };
 
+// Angka gaya Indonesia: titik = pemisah ribuan, koma = desimal. "1000", "1.000", "1.000,50" semua valid.
+const parseIdNumber = (raw) => {
+  let v = String(raw ?? '').replace(/rp|\s/gi, '');
+  if (!v) return 0;
+  if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, '');
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
 const Modal = ({ open, onClose, title, subtitle, children, maxWidth = 'max-w-lg', onTop = false }) => {
   if (!open) return null;
   return (
@@ -1739,7 +1749,7 @@ const WalletView = ({
     setAccName(acc.name || '');
     setAccType(acc.type || 'Checking');
     setAccInstitution(acc.institution === 'Private Ledger' ? '' : acc.institution || '');
-    setAccInitial(String(acc.initialBalance ?? 0));
+    setAccInitial(String(acc.initialBalance ?? 0).replace('.', ','));
     setAccLastFour(acc.lastFour === '0000' ? '' : acc.lastFour || '');
     setShowAccountModal(true);
   };
@@ -1751,7 +1761,7 @@ const WalletView = ({
       name: accName.trim(),
       type: accType,
       institution: accInstitution.trim() || 'Private Ledger',
-      initialBalance: parseFloat(accInitial) || 0,
+      initialBalance: parseIdNumber(accInitial),
       lastFour: (accLastFour.trim() || '0000').slice(0, 4),
     };
     if (editingAccId) onUpdateAccount(editingAccId, fields);
@@ -1817,6 +1827,19 @@ const WalletView = ({
                 <span className="text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-life-bg/80 text-life-soft border border-life-border/50">
                   {enumLabel('accountType', acc.type, lang)}
                 </span>
+                <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label={lang === 'id' ? `Edit akun ${acc.name}` : `Edit account ${acc.name}`}
+                  title={lang === 'id' ? 'Edit akun' : 'Edit account'}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openEditAccount(acc);
+                  }}
+                  className="p-1.5 rounded-lg text-life-muted hover:text-life-accent hover:bg-life-bg/60"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
                 {acc.type === 'Ewallet' ? (
                   <Wallet className="w-4 h-4 text-life-accent" />
                 ) : acc.type === 'Credit' ? (
@@ -1826,23 +1849,12 @@ const WalletView = ({
                 ) : (
                   <Landmark className="w-4 h-4 text-life-accent" />
                 )}
+                </div>
               </div>
               <div className="mt-4">
                 <p className="text-xs text-life-muted truncate">{acc.institution}</p>
                 <h3 className="text-sm font-medium text-life-text truncate">{acc.name}</h3>
               </div>
-              <button
-                type="button"
-                aria-label={lang === 'id' ? `Edit akun ${acc.name}` : `Edit account ${acc.name}`}
-                title={lang === 'id' ? 'Edit akun' : 'Edit account'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openEditAccount(acc);
-                }}
-                className="absolute bottom-2 left-2 p-1.5 rounded-lg text-life-muted hover:text-life-accent hover:bg-life-bg/60"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
               <div className="mt-4 flex items-end justify-between gap-2">
                 <span className="text-lg sm:text-xl font-semibold text-life-text tabular-nums truncate">
                   {formatMoney(bal, currency, maskBalances)}
@@ -2168,10 +2180,11 @@ const WalletView = ({
             </Select>
             <Input
               label={lang === 'id' ? 'Saldo Awal' : 'Opening Balance'}
-              type="number"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
+              placeholder="1.000.000"
               value={accInitial}
-              onChange={(e) => setAccInitial(e.target.value)}
+              onChange={(e) => setAccInitial(e.target.value.replace(/[^\d.,-]/g, ''))}
               required
             />
           </div>
