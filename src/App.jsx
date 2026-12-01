@@ -1654,6 +1654,7 @@ const WalletView = ({
   onDeleteTx,
   onAddAccount,
   onUpdateAccount,
+  onDeleteAccount,
   onAddCustomCategory,
   onOpenPaydayModal,
   onOpenReceiptModal,
@@ -2203,11 +2204,27 @@ const WalletView = ({
               onChange={(e) => setAccLastFour(e.target.value)}
             />
           </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={closeAccountModal}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit">{t('save')}</Button>
+          <div className="flex items-center justify-between gap-2 pt-2">
+            {editingAccId ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const acc = data.accounts.find((a) => a.id === editingAccId);
+                  closeAccountModal();
+                  if (acc) onDeleteAccount(acc);
+                }}
+              >
+                <Trash2 className="w-4 h-4 text-red-400" /> {lang === 'id' ? 'Hapus' : 'Delete'}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={closeAccountModal}>
+                {t('cancel')}
+              </Button>
+              <Button type="submit">{t('save')}</Button>
+            </div>
           </div>
         </form>
       </Modal>
@@ -8573,6 +8590,32 @@ function LifeOsWorkspace() {
     notify(lang === 'id' ? `Akun diperbarui: ${fields.name}` : `Updated account: ${fields.name}`);
   };
 
+  const handleDeleteAccount = (acc) => {
+    const refs = (x) => x.accountId === acc.id || x.toAccountId === acc.id;
+    const txCount = (data.transactions || []).filter(refs).length;
+    const recCount = (data.recurring || []).filter(refs).length;
+    if (data.accounts.length <= 1) {
+      notify(lang === 'id' ? 'Minimal harus ada satu akun.' : 'At least one account is required.');
+      return;
+    }
+    if (txCount > 0 || recCount > 0) {
+      notify(
+        lang === 'id'
+          ? `Akun "${acc.name}" tidak bisa dihapus: masih dipakai ${txCount} transaksi${recCount ? ` dan ${recCount} transaksi berulang` : ''}. Hapus atau pindahkan dulu.`
+          : `Can't delete "${acc.name}": still used by ${txCount} transaction(s)${recCount ? ` and ${recCount} recurring item(s)` : ''}. Remove or move them first.`
+      );
+      return;
+    }
+    askConfirm(
+      lang === 'id' ? 'Hapus Akun' : 'Delete Account',
+      lang === 'id' ? `Hapus akun "${acc.name}"? Tindakan ini tidak bisa dibatalkan.` : `Delete account "${acc.name}"? This can't be undone.`,
+      () => {
+        setData((prev) => ({ ...prev, accounts: prev.accounts.filter((a) => a.id !== acc.id) }));
+        notify(lang === 'id' ? `Akun dihapus: ${acc.name}` : `Deleted account: ${acc.name}`);
+      }
+    );
+  };
+
   const handleAddCustomCategory = (kind, catName) => {
     setData((prev) => {
       if (kind === 'income') {
@@ -9973,6 +10016,7 @@ function LifeOsWorkspace() {
             onDeleteTx={handleDeleteTx}
             onAddAccount={handleAddAccount}
             onUpdateAccount={handleUpdateAccount}
+            onDeleteAccount={handleDeleteAccount}
             onAddCustomCategory={handleAddCustomCategory}
             onOpenPaydayModal={() => setPaydayModalOpen(true)}
             onOpenReceiptModal={() => setReceiptModalOpen(true)}
