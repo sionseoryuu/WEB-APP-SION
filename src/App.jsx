@@ -88,7 +88,7 @@ const ActivityView = lazy(() => import('./ewallet/ActivityView.jsx'));
 const ProfileView = lazy(() => import('./ewallet/ProfileView.jsx'));
 import { BottomNav, MenuSheet } from './ewallet/parts.jsx';
 import { parseQris, guessCategory, catName } from './ewallet/helpers.js';
-import { Star, Lock, BellRing } from 'lucide-react';
+import { Star, Lock, BellRing, Pencil } from 'lucide-react';
 import { makeTr } from './features/i18n.js';
 import { enumLabel } from './features/labels.js';
 import { todayYmd, newId } from './features/dates.js';
@@ -1643,6 +1643,7 @@ const WalletView = ({
   onOpenTxModal,
   onDeleteTx,
   onAddAccount,
+  onUpdateAccount,
   onAddCustomCategory,
   onOpenPaydayModal,
   onOpenReceiptModal,
@@ -1662,6 +1663,7 @@ const WalletView = ({
   const [accInstitution, setAccInstitution] = useState('');
   const [accInitial, setAccInitial] = useState('0');
   const [accLastFour, setAccLastFour] = useState('');
+  const [editingAccId, setEditingAccId] = useState(null);
 
   const [newCatName, setNewCatName] = useState('');
   const [newCatKind, setNewCatKind] = useState('expense');
@@ -1718,21 +1720,43 @@ const WalletView = ({
     return map;
   }, [data.accounts]);
 
+  const resetAccountForm = () => {
+    setEditingAccId(null);
+    setAccName('');
+    setAccType('Checking');
+    setAccInstitution('');
+    setAccInitial('0');
+    setAccLastFour('');
+  };
+
+  const closeAccountModal = () => {
+    setShowAccountModal(false);
+    resetAccountForm();
+  };
+
+  const openEditAccount = (acc) => {
+    setEditingAccId(acc.id);
+    setAccName(acc.name || '');
+    setAccType(acc.type || 'Checking');
+    setAccInstitution(acc.institution === 'Private Ledger' ? '' : acc.institution || '');
+    setAccInitial(String(acc.initialBalance ?? 0));
+    setAccLastFour(acc.lastFour === '0000' ? '' : acc.lastFour || '');
+    setShowAccountModal(true);
+  };
+
   const handleCreateAccount = (e) => {
     e.preventDefault();
     if (!accName.trim()) return;
-    onAddAccount({
+    const fields = {
       name: accName.trim(),
       type: accType,
       institution: accInstitution.trim() || 'Private Ledger',
       initialBalance: parseFloat(accInitial) || 0,
       lastFour: (accLastFour.trim() || '0000').slice(0, 4),
-    });
-    setAccName('');
-    setAccInstitution('');
-    setAccInitial('0');
-    setAccLastFour('');
-    setShowAccountModal(false);
+    };
+    if (editingAccId) onUpdateAccount(editingAccId, fields);
+    else onAddAccount(fields);
+    closeAccountModal();
   };
 
   const handleCreateCategory = (e) => {
@@ -1766,7 +1790,7 @@ const WalletView = ({
           <Button variant="secondary" size="sm" onClick={() => setShowCategoryModal(true)}>
             <Tag className="w-4 h-4" /> {t('custom_category')}
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => setShowAccountModal(true)}>
+          <Button variant="secondary" size="sm" onClick={() => { resetAccountForm(); setShowAccountModal(true); }}>
             <CreditCard className="w-4 h-4" /> {t('add_account')}
           </Button>
           <Button size="sm" onClick={() => onOpenTxModal()}>
@@ -1807,6 +1831,18 @@ const WalletView = ({
                 <p className="text-xs text-life-muted truncate">{acc.institution}</p>
                 <h3 className="text-sm font-medium text-life-text truncate">{acc.name}</h3>
               </div>
+              <button
+                type="button"
+                aria-label={lang === 'id' ? `Edit akun ${acc.name}` : `Edit account ${acc.name}`}
+                title={lang === 'id' ? 'Edit akun' : 'Edit account'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openEditAccount(acc);
+                }}
+                className="absolute bottom-2 left-2 p-1.5 rounded-lg text-life-muted hover:text-life-accent hover:bg-life-bg/60"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
               <div className="mt-4 flex items-end justify-between gap-2">
                 <span className="text-lg sm:text-xl font-semibold text-life-text tabular-nums truncate">
                   {formatMoney(bal, currency, maskBalances)}
@@ -2104,7 +2140,11 @@ const WalletView = ({
         )}
       </GlassCard>
 
-      <Modal open={showAccountModal} onClose={() => setShowAccountModal(false)} title={t('add_account')}>
+      <Modal
+        open={showAccountModal}
+        onClose={closeAccountModal}
+        title={editingAccId ? (lang === 'id' ? 'Edit Akun' : 'Edit Account') : t('add_account')}
+      >
         <form onSubmit={handleCreateAccount} className="space-y-4">
           <Input
             label={lang === 'id' ? 'Nama Akun / Rekening' : 'Account Name'}
@@ -2151,7 +2191,7 @@ const WalletView = ({
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setShowAccountModal(false)}>
+            <Button variant="secondary" onClick={closeAccountModal}>
               {t('cancel')}
             </Button>
             <Button type="submit">{t('save')}</Button>
@@ -8512,6 +8552,14 @@ function LifeOsWorkspace() {
     notify(lang === 'id' ? `Akun ditambahkan: ${acc.name}` : `Added account: ${acc.name}`);
   };
 
+  const handleUpdateAccount = (id, fields) => {
+    setData((prev) => ({
+      ...prev,
+      accounts: prev.accounts.map((a) => (a.id === id ? { ...a, ...fields } : a)),
+    }));
+    notify(lang === 'id' ? `Akun diperbarui: ${fields.name}` : `Updated account: ${fields.name}`);
+  };
+
   const handleAddCustomCategory = (kind, catName) => {
     setData((prev) => {
       if (kind === 'income') {
@@ -9911,6 +9959,7 @@ function LifeOsWorkspace() {
             onOpenTxModal={(tx = null) => setTxModal({ open: true, tx })}
             onDeleteTx={handleDeleteTx}
             onAddAccount={handleAddAccount}
+            onUpdateAccount={handleUpdateAccount}
             onAddCustomCategory={handleAddCustomCategory}
             onOpenPaydayModal={() => setPaydayModalOpen(true)}
             onOpenReceiptModal={() => setReceiptModalOpen(true)}
