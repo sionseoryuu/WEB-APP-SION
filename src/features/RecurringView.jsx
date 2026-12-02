@@ -9,10 +9,10 @@ import { accountTypeLabel, paymentLabel } from './labels.js';
 
 const PRESETS = [
   { key: 'salary', type: 'income', category: 'Primary Salary', day: 25 },
-  { key: 'rent', type: 'expense', category: 'Housing & Utilities', day: 1 },
+  { key: 'rent', type: 'expense', category: 'Utilities', day: 1 },
   { key: 'installment', type: 'expense', category: 'Debt & Installments', day: 5 },
-  { key: 'electricity', type: 'expense', category: 'Housing & Utilities', day: 20 },
-  { key: 'internet', type: 'expense', category: 'Housing & Utilities', day: 10 },
+  { key: 'electricity', type: 'expense', category: 'Utilities', day: 20 },
+  { key: 'internet', type: 'expense', category: 'Utilities', day: 10 },
 ];
 
 const blank = (data, today) => ({
@@ -20,7 +20,7 @@ const blank = (data, today) => ({
   type: 'expense',
   name: '',
   amount: '',
-  category: 'Housing & Utilities',
+  category: 'Utilities',
   accountId: data.accounts[0]?.id || '',
   frequency: 'monthly',
   dayOfMonth: String(parseYmd(today).getDate()),
@@ -203,7 +203,7 @@ export default function RecurringView({ data, lang, maskBalances, expenseCategor
             <div className="grid grid-cols-2 gap-3">
               <TextField label={`${tr('amount')} (${currency})`} type="number" min="1" step="any" inputMode="decimal" value={form.amount} onChange={(e) => set({ amount: e.target.value })} required />
               <SelectField label={tr('category')} value={form.category} onChange={(e) => set({ category: e.target.value })}>
-                {cats.map((c) => <option key={c} value={c}>{catName(c, lang)}</option>)}
+                {(!form.category || cats.includes(form.category) ? cats : [...cats, form.category]).map((c) => <option key={c} value={c}>{catName(c, lang)}</option>)}
               </SelectField>
             </div>
             <SelectField label={tr('account')} value={form.accountId} onChange={(e) => set({ accountId: e.target.value })}>

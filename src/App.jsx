@@ -735,15 +735,15 @@ const CURRENT_MONTH = TODAY_STR.slice(0, 7);
 
 // Anggaran berlaku berkelanjutan: pakai anggaran terbaru per kategori yang bulannya <= bulan terpilih
 const DEFAULT_EXPENSE_CATEGORIES = [
-  'Housing & Utilities',
-  'Dining & Coffee',
-  'Groceries',
-  'Transport & Travel',
-  'Software & Subscriptions',
-  'Health & Wellness',
-  'Shopping & Lifestyle',
-  'Investments',
-  'Debt & Installments',
+  'Food & Drink',
+  'Utilities',
+  'Shopping',
+  'Transportation',
+  'Travel',
+  'Entertainment',
+  'Health & Insurance',
+  'Send Money',
+  'Other (Expense)',
 ];
 
 const DEFAULT_INCOME_CATEGORIES = [
@@ -2466,7 +2466,7 @@ const BudgetsView = ({ data, maskBalances, t, lang, onSaveBudget, onDeleteBudget
           <Select label={t('category')} value={category} onChange={(e) => setCategory(e.target.value)}>
             {expenseCategories.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {catName(c, lang)}
               </option>
             ))}
           </Select>
@@ -2807,7 +2807,7 @@ const SubscriptionsView = ({ data, maskBalances, t, lang, onAddSub, onPaySub, on
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [dueDay, setDueDay] = useState('15');
-  const [category, setCategory] = useState('Software & Subscriptions');
+  const [category, setCategory] = useState('Entertainment');
   const [accountId, setAccountId] = useState(data.accounts[0]?.id || '');
 
   const subs = data.subscriptions || [];
@@ -2962,7 +2962,7 @@ const SubscriptionsView = ({ data, maskBalances, t, lang, onAddSub, onPaySub, on
             <Select label={t('category')} value={category} onChange={(e) => setCategory(e.target.value)}>
               {DEFAULT_EXPENSE_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {catName(c, lang)}
                 </option>
               ))}
             </Select>
@@ -6359,7 +6359,7 @@ const ReceiptScannerModal = ({ open, onClose, data, t, lang, onSaveExtractedTx }
   const [rawText, setRawText] = useState('');
   const [merchant, setMerchant] = useState('');
   const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState('Groceries');
+  const [category, setCategory] = useState('Food & Drink');
   const [accountId, setAccountId] = useState(data.accounts[0]?.id || '');
 
   const [cameraError, setCameraError] = useState('');
@@ -6979,7 +6979,7 @@ const ReceiptScannerModal = ({ open, onClose, data, t, lang, onSaveExtractedTx }
           <Select label={t('category')} value={category} onChange={(e) => setCategory(e.target.value)}>
             {[...new Set([...DEFAULT_EXPENSE_CATEGORIES, ...(data.customExpenseCategories || [])])].map((c) => (
               <option key={c} value={c}>
-                {c}
+                {catName(c, lang)}
               </option>
             ))}
           </Select>
@@ -7115,7 +7115,7 @@ const TransactionModal = ({ open, onClose, editingTx, data, t, lang, onSave, acc
   const [type, setType] = useState(editingTx?.type || 'expense');
   const [amount, setAmount] = useState(editingTx ? String(editingTx.amount) : '');
   const [date, setDate] = useState(editingTx?.date || TODAY_STR);
-  const [category, setCategory] = useState(editingTx?.category || DEFAULT_EXPENSE_CATEGORIES[1]);
+  const [category, setCategory] = useState(editingTx?.category || DEFAULT_EXPENSE_CATEGORIES[0]);
   const [description, setDescription] = useState(editingTx?.description || '');
   const [accountId, setAccountId] = useState(editingTx?.accountId || data.accounts[0]?.id || '');
   const [toAccountId, setToAccountId] = useState(
@@ -7144,7 +7144,7 @@ const TransactionModal = ({ open, onClose, editingTx, data, t, lang, onSave, acc
             ? DEFAULT_INCOME_CATEGORIES[0]
             : nextType === 'transfer'
             ? 'Vault Allocation'
-            : DEFAULT_EXPENSE_CATEGORIES[1])
+            : DEFAULT_EXPENSE_CATEGORIES[0])
       );
       setDescription(editingTx?.description || '');
       setAccountId(editingTx?.accountId || data.accounts[0]?.id || '');
@@ -7164,14 +7164,17 @@ const TransactionModal = ({ open, onClose, editingTx, data, t, lang, onSave, acc
     if (type === 'transfer') {
       return ['Vault Allocation', 'Account Rebalance', 'Credit Card Settlement'];
     }
-    return [...new Set([...DEFAULT_EXPENSE_CATEGORIES, ...data.customExpenseCategories])];
-  }, [type, data.customExpenseCategories, data.customIncomeCategories]);
+    const list = [...new Set([...DEFAULT_EXPENSE_CATEGORIES, ...data.customExpenseCategories])];
+    // transaksi lama bisa memakai kategori bawaan versi sebelumnya: tetap tampil agar tidak berubah diam-diam
+    if (editingTx?.type === 'expense' && editingTx.category && !list.includes(editingTx.category)) list.push(editingTx.category);
+    return list;
+  }, [type, data.customExpenseCategories, data.customIncomeCategories, editingTx]);
 
   const handleTypeSwitch = (nextType) => {
     setType(nextType);
     if (nextType === 'income') setCategory(DEFAULT_INCOME_CATEGORIES[0]);
     else if (nextType === 'transfer') setCategory('Vault Allocation');
-    else setCategory(DEFAULT_EXPENSE_CATEGORIES[1]);
+    else setCategory(DEFAULT_EXPENSE_CATEGORIES[0]);
   };
 
   const accBalance = Number(accountBalances[accountId] ?? data.accounts.find((a) => a.id === accountId)?.initialBalance) || 0;
@@ -8477,7 +8480,7 @@ function LifeOsWorkspace() {
               type: 'expense',
               amount: totalAmount,
               date: TODAY_STR,
-              category: 'Dining & Coffee',
+              category: 'Food & Drink',
               description: `${lang === 'id' ? 'Bagi Tagihan' : 'Split Bill'}: ${title}`,
               accountId,
               paymentMethod: 'Split Bill / Card',
@@ -9156,7 +9159,7 @@ function LifeOsWorkspace() {
       type: 'expense',
       amount,
       date: TODAY_STR,
-      category: 'Groceries',
+      category: 'Shopping',
       description: `${lang === 'id' ? 'Belanja' : 'Shopping'}: ${listName}`,
       accountId: defaultAcc,
       paymentMethod: 'Card / Wallet',

@@ -55,7 +55,7 @@ const blank = (data) => ({
   id: '',
   name: '',
   type: 'expense',
-  category: 'Dining & Coffee',
+  category: 'Food & Drink',
   accountId: data.accounts[0]?.id || '',
   paymentMethod: 'QRIS',
   description: '',
@@ -177,7 +177,7 @@ export default function TemplatesView({ data, lang, maskBalances, expenseCategor
             )}
             <div className="grid grid-cols-2 gap-3">
               <SelectField label={tr('category')} value={form.category} onChange={(e) => set({ category: e.target.value })}>
-                {cats.map((c) => <option key={c} value={c}>{catName(c, lang)}</option>)}
+                {(!form.category || cats.includes(form.category) ? cats : [...cats, form.category]).map((c) => <option key={c} value={c}>{catName(c, lang)}</option>)}
               </SelectField>
               <SelectField label={tr('account')} value={form.accountId} onChange={(e) => set({ accountId: e.target.value })}>
                 {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}

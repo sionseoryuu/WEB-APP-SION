@@ -11,8 +11,8 @@ import { Avatar, Switch } from './parts.jsx';
 import { catName, fmt, resizeImageToDataUrl } from './helpers.js';
 
 const DEFAULT_EXPENSE = [
-  'Housing & Utilities', 'Dining & Coffee', 'Groceries', 'Transport & Travel', 'Software & Subscriptions',
-  'Health & Wellness', 'Shopping & Lifestyle', 'Investments', 'Debt & Installments',
+  'Food & Drink', 'Utilities', 'Shopping', 'Transportation', 'Travel',
+  'Entertainment', 'Health & Insurance', 'Send Money', 'Other (Expense)',
 ];
 const DEFAULT_INCOME = ['Primary Salary', 'Consulting & Advisory', 'Dividends & Yield', 'Client Retainer', 'Other Income'];
 

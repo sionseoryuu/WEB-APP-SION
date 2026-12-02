@@ -19,6 +19,15 @@ export function fmt(amount, currency = 'Rp', masked = false) {
 
 // Nama kategori bawaan (tersimpan dalam bahasa Inggris) ditampilkan dalam Bahasa Indonesia
 const CAT_ID = {
+  'Food & Drink': 'Makanan dan Minuman',
+  Utilities: 'Utilitas',
+  Shopping: 'Belanja',
+  Transportation: 'Transportasi',
+  Travel: 'Perjalanan',
+  Entertainment: 'Hiburan',
+  'Health & Insurance': 'Kesehatan dan Asuransi',
+  'Send Money': 'Kirim Uang',
+  'Other (Expense)': 'Lainnya (Uang Keluar)',
   'Housing & Utilities': 'Rumah & Tagihan',
   'Dining & Coffee': 'Makan & Kopi',
   Groceries: 'Belanja Harian',
@@ -114,12 +123,12 @@ export function parseQris(raw) {
 
 // Tebak kategori dari nama merchant (hanya kategori bawaan; pengguna tetap bisa ganti)
 const GUESS = [
-  [/kopi|coffee|cafe|caf[eé]|resto|warung|bakso|mie|nasi|ayam|bakery|roti|food|kitchen|pizza|burger|janji jiwa|starbucks|kfc|mcd/i, 'Dining & Coffee'],
-  [/indomaret|alfamart|alfamidi|supermarket|swalayan|hypermart|superindo|lotte|mart\b|toko|pasar/i, 'Groceries'],
-  [/grab|gojek|pertamina|spbu|shell|bp\b|parkir|tol|krl|mrt|transjakarta|bluebird|kai|garuda|traveloka/i, 'Transport & Travel'],
-  [/apotek|apotik|klinik|rumah sakit|\brs\b|dokter|kimia farma|guardian|watson|gym|fitness/i, 'Health & Wellness'],
-  [/pln|pdam|telkom|indihome|listrik|air\b|pulsa/i, 'Housing & Utilities'],
-  [/netflix|spotify|youtube|google|apple|software|cloud/i, 'Software & Subscriptions'],
+  [/kopi|coffee|cafe|caf[eé]|resto|warung|bakso|mie|nasi|ayam|bakery|roti|food|kitchen|pizza|burger|janji jiwa|starbucks|kfc|mcd/i, 'Food & Drink'],
+  [/indomaret|alfamart|alfamidi|supermarket|swalayan|hypermart|superindo|lotte|mart\b|toko|pasar/i, 'Shopping'],
+  [/grab|gojek|pertamina|spbu|shell|bp\b|parkir|tol|krl|mrt|transjakarta|bluebird|kai|garuda|traveloka/i, 'Transportation'],
+  [/apotek|apotik|klinik|rumah sakit|\brs\b|dokter|kimia farma|guardian|watson|gym|fitness/i, 'Health & Insurance'],
+  [/pln|pdam|telkom|indihome|listrik|air\b|pulsa/i, 'Utilities'],
+  [/netflix|spotify|youtube|google|apple|software|cloud/i, 'Entertainment'],
 ];
 export function guessCategory(name) {
   const hit = GUESS.find(([re]) => re.test(String(name || '')));
