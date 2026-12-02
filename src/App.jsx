@@ -1272,13 +1272,18 @@ const ModalInner = ({ onClose, title, subtitle, children, maxWidth, onTop = fals
   return typeof document !== 'undefined' ? createPortal(node, document.body) : node;
 };
 
-const ConfirmDialog = ({ open, title, message, confirmLabel = 'Delete', cancelLabel = 'Cancel', onConfirm, onCancel }) => (
+const ConfirmDialog = ({ open, title, message, confirmLabel = 'Delete', cancelLabel = 'Cancel', onConfirm, onCancel, altLabel, onAlt }) => (
   <Modal open={open} onClose={onCancel} title={title} maxWidth="max-w-md" onTop>
     <p className="text-sm text-life-soft/90 leading-relaxed">{message}</p>
-    <div className="flex items-center justify-end gap-3 pt-3">
+    <div className="flex flex-wrap items-center justify-end gap-3 pt-3">
       <Button variant="secondary" onClick={onCancel}>
         {cancelLabel}
       </Button>
+      {altLabel && onAlt && (
+        <Button variant="secondary" onClick={onAlt}>
+          {altLabel}
+        </Button>
+      )}
       <Button variant="danger" onClick={onConfirm}>
         {confirmLabel}
       </Button>
@@ -8224,12 +8229,19 @@ function LifeOsWorkspace() {
     setCurrentUser(null);
   }, [isGoogle, cloudPush, currentUser, wsList, lang]);
   const askConfirm = useCallback(
-    (title, message, onConfirm, confirmLabel) => {
+    (title, message, onConfirm, confirmLabel, alt) => {
       setConfirmState({
         open: true,
         title,
         message,
         confirmLabel: confirmLabel || (lang === 'id' ? 'Hapus' : 'Delete'),
+        altLabel: alt?.label,
+        onAlt: alt
+          ? () => {
+              alt.onClick();
+              setConfirmState((prev) => ({ ...prev, open: false }));
+            }
+          : undefined,
         onConfirm: () => {
           onConfirm();
           setConfirmState((prev) => ({ ...prev, open: false }));
@@ -8852,6 +8864,7 @@ function LifeOsWorkspace() {
           description: `${isDebt ? (lang === 'id' ? 'Bayar Cicilan' : 'Installment Payment') : (lang === 'id' ? 'Terima Piutang' : 'Receivable Payment')}: ${debtItem.title}`,
           accountId: debtItem.accountId || prev.accounts[0]?.id,
           paymentMethod: 'Ledger Settlement',
+          debtId: debtItem.id,
           notes: debtItem.counterparty,
           ...(debtItem.saleId ? { biz: 'ar_collect', refId: debtItem.saleId } : {}),
         },
@@ -8869,17 +8882,58 @@ function LifeOsWorkspace() {
     );
   };
 
+  // Transaksi pembayaran cicilan/piutang milik satu catatan utang. Data baru memakai debtId;
+  // data lama (tanpa debtId) dicocokkan lewat pola deskripsi + judul. Transaksi bisnis (biz) tidak disentuh.
+  const findDebtPayments = (debtItem, txs) => {
+    const re = /^(Bayar Cicilan|Installment Payment|Terima Piutang|Receivable Payment): /;
+    return (txs || []).filter(
+      (tx) =>
+        !tx.biz &&
+        (tx.debtId === debtItem.id ||
+          (!tx.debtId &&
+            tx.paymentMethod === 'Ledger Settlement' &&
+            re.test(tx.description || '') &&
+            (tx.description || '').endsWith(`: ${debtItem.title}`)))
+    );
+  };
+
   const handleDeleteDebt = (debtItem) => {
+    const payments = findDebtPayments(debtItem, data.transactions);
+    const removeRecord = (alsoPayments) => {
+      const ids = new Set(payments.map((tx) => tx.id));
+      setData((prev) => ({
+        ...prev,
+        debts: (prev.debts || []).filter((d) => d.id !== debtItem.id),
+        transactions: alsoPayments ? prev.transactions.filter((tx) => !ids.has(tx.id)) : prev.transactions,
+      }));
+      notify(
+        alsoPayments
+          ? lang === 'id'
+            ? 'Catatan dihapus & saldo dikembalikan'
+            : 'Record removed & balance restored'
+          : lang === 'id'
+          ? 'Catatan dihapus'
+          : 'Record removed'
+      );
+    };
+    if (!payments.length) {
+      askConfirm(
+        lang === 'id' ? 'Hapus Catatan' : 'Delete Record',
+        lang === 'id' ? `Hapus "${debtItem.title}"?` : `Remove "${debtItem.title}"?`,
+        () => removeRecord(false)
+      );
+      return;
+    }
+    const total = payments.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+    const totalText = formatMoney(total, data.profile.currency);
     askConfirm(
       lang === 'id' ? 'Hapus Catatan' : 'Delete Record',
-      lang === 'id' ? `Hapus "${debtItem.title}"?` : `Remove "${debtItem.title}"?`,
-      () => {
-        setData((prev) => ({
-          ...prev,
-          debts: (prev.debts || []).filter((d) => d.id !== debtItem.id),
-        }));
-        notify(lang === 'id' ? 'Catatan dihapus' : 'Record removed');
-      }
+      lang === 'id'
+        ? `"${debtItem.title}" sudah punya ${payments.length} pembayaran tercatat (total ${totalText}) yang ikut mengubah saldo dompet. Hapus pembayarannya juga agar saldo kembali?`
+        : `"${debtItem.title}" has ${payments.length} recorded payment(s) (total ${totalText}) that changed your wallet balance. Remove them too to restore the balance?`,
+      () => removeRecord(true),
+      lang === 'id' ? 'Hapus + kembalikan saldo' : 'Delete + restore balance',
+      { label: lang === 'id' ? 'Hapus catatan saja' : 'Record only', onClick: () => removeRecord(false) }
     );
   };
 
@@ -10583,6 +10637,8 @@ function LifeOsWorkspace() {
         title={confirmState.title}
         message={confirmState.message}
         confirmLabel={confirmState.confirmLabel}
+        altLabel={confirmState.altLabel}
+        onAlt={confirmState.onAlt}
         cancelLabel={t('cancel')}
         onConfirm={confirmState.onConfirm}
         onCancel={() => setConfirmState((prev) => ({ ...prev, open: false }))}
